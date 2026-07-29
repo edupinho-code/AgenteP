@@ -27,10 +27,10 @@ arranjo dos painéis.
 | Tela | Arranjo |
 | --- | --- |
 | ≥ 861px (Windows, tablet em paisagem) | Chat e painel técnico lado a lado, controles no rodapé |
-| ≤ 860px (tablet retrato, celular) | **Os 3 painéis visíveis**: chat em cima, camadas técnicas embaixo, controles no rodapé |
+| ≤ 860px (tablet retrato, celular) | **Os 3 painéis visíveis**: chat em cima, **controles no meio**, camadas técnicas embaixo |
 | ≤ 620px | Controles em duas linhas (progresso acima, botões abaixo) |
 | ≤ 430px (Razr 50 dobrado / tela externa) | Controles em linha única, cabeçalho técnico reduzido à fase atual |
-| altura ≤ 620px (paisagem no celular, tela externa) | Não há altura para empilhar: alterna entre Chat e Técnico pelo seletor |
+| altura ≤ 620px (paisagem no celular, tela externa) | Não há altura para empilhar: alterna entre Chat e Técnico, com os controles no topo |
 | altura ≤ 430px | Campo de digitação decorativo é ocultado para devolver área de leitura |
 
 No celular e no tablet o seletor no topo tem três estados — **Ambos** (padrão,
@@ -41,9 +41,14 @@ Pontos de atenção tratados:
 
 - A **barra de controles é um rodapé global**, fora do painel técnico — antes
   ela desaparecia junto com o painel quando a aba Chat estava ativa no celular.
-- A altura da janela é medida em JS (`--app-h`) e não só via `100dvh`: alguns
-  webviews do Android reportam `dvh` maior que a área realmente visível e
-  empurravam o rodapé de controles para fora da tela.
+- No celular e no tablet **os controles não ficam na borda inferior**. Navegadores
+  Android em modo edge-to-edge (padrão no Android 15) reportam altura de viewport
+  incluindo a faixa da barra de navegação do sistema, e nem sempre devolvem
+  `env(safe-area-inset-bottom)` — qualquer elemento colado embaixo é encoberto.
+  Empilhado, a barra fica entre o chat e o painel técnico; em tela baixa, no topo.
+  Na borda inferior sobra só o fim do log, que rola.
+- A altura da janela ainda é medida em JS (`--app-h`, o menor entre `innerHeight`
+  e `visualViewport.height`), com `100dvh` como fallback.
 - Balões e cards do chat têm largura fluida (`min(285px, 100vw - …)`), sem
   rolagem horizontal em nenhuma largura testada (verificado de 320px a 1440px).
 - Alvos de toque de 38–46px no celular; `font-size: 16px` no campo de chat para

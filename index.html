@@ -278,8 +278,15 @@ body{
    · modo compacto extra para telas baixas (dobrável / paisagem)
    ═══════════════════════════════════════════════════════════════ */
 
-/* ── Grid principal: colunas fluidas ── */
-.main{grid-template-columns:minmax(0,420px) minmax(0,1fr);}
+/* ── Grid principal ──
+   Desktop: chat | técnico lado a lado, controles ocupando a linha de baixo */
+.main{
+  grid-template-columns:minmax(0,420px) minmax(0,1fr);
+  grid-template-rows:minmax(0,1fr) auto;
+}
+.chat-panel{grid-column:1;grid-row:1;}
+.tech-panel{grid-column:2;grid-row:1;}
+.controls-bar{grid-column:1/-1;grid-row:2;}
 @media (min-width:861px) and (max-width:1100px){
   .main{grid-template-columns:minmax(0,340px) minmax(0,1fr);}
 }
@@ -338,15 +345,34 @@ body{
   .chat-panel{border-right:none;border-bottom:2px solid #1E2A45;}
   .tech-panel{overflow-y:auto;}
 
-  /* PADRÃO — os 3 painéis visíveis ao mesmo tempo:
-     chat em cima, camadas técnicas embaixo, controles no rodapé */
-  .main.view-split{grid-template-rows:minmax(0,1fr) minmax(0,1fr);}
+  .chat-panel,.tech-panel,.controls-bar{grid-column:1;}
 
-  /* Foco em um painel só (opcional, pelo seletor no topo) */
-  .main.view-chat{grid-template-rows:minmax(0,1fr);}
+  /* PADRÃO — os 3 painéis visíveis ao mesmo tempo. Os controles ficam no
+     MEIO, logo abaixo do chat: é onde o polegar alcança e, principalmente,
+     onde a barra de navegação do Android nunca os encobre. */
+  .main.view-split{grid-template-rows:minmax(0,1fr) auto minmax(0,1fr);}
+  .main.view-split .chat-panel{grid-row:1;}
+  .main.view-split .controls-bar{grid-row:2;}
+  .main.view-split .tech-panel{grid-row:3;}
+
+  /* Foco em um painel só — os controles seguem colados a ele, na mesma
+     posição relativa (abaixo do chat / acima do técnico) */
+  .main.view-chat{grid-template-rows:minmax(0,1fr) auto;}
+  .main.view-chat .chat-panel{grid-row:1;}
+  .main.view-chat .controls-bar{grid-row:2;}
   .main.view-chat .tech-panel{display:none;}
-  .main.view-tech{grid-template-rows:minmax(0,1fr);}
+
+  .main.view-tech{grid-template-rows:auto minmax(0,1fr);}
+  .main.view-tech .controls-bar{grid-row:1;}
+  .main.view-tech .tech-panel{grid-row:2;}
   .main.view-tech .chat-panel{display:none;}
+
+  /* encaixada entre painéis, a barra ganha borda dos dois lados */
+  .controls-bar{border-bottom:1px solid var(--tech-border);}
+
+  /* folga no fim do log: se a barra do sistema cobrir a borda inferior,
+     o que some é espaço vazio, não conteúdo */
+  .message-flow{padding-bottom:max(30px, env(safe-area-inset-bottom));}
 
   /* Empilhado, o painel técnico rola por inteiro */
   .message-flow{flex:0 0 auto;overflow-y:visible;max-height:none;}
@@ -434,6 +460,11 @@ body{
 @media (max-height:620px){
   /* altura insuficiente para dois painéis empilhados */
   #tab-btn-split{display:none;}
+  /* com um painel só, os controles sobem para o topo — nunca ficam na
+     borda inferior, onde a barra do sistema pode encobri-los */
+  .main.view-chat{grid-template-rows:auto minmax(0,1fr);}
+  .main.view-chat .controls-bar{grid-row:1;}
+  .main.view-chat .chat-panel{grid-row:2;}
 }
 @media (max-height:560px){
   .topbar{padding:5px 12px;}
@@ -677,26 +708,24 @@ body{
       <div style="color:#1A2235;font-size:11px;font-family:'IBM Plex Mono',monospace;text-align:center;margin-top:16px;letter-spacing:.1em;">AGUARDANDO INÍCIO</div>
     </div>
   </div>
+
+  <!-- CONTROLES — entre o chat e o painel técnico no celular -->
+  <div class="controls-bar">
+    <button class="ctrl-btn" onclick="restart()" title="Reiniciar" aria-label="Reiniciar jornada">↺</button>
+    <button class="ctrl-btn" id="btn-prev" onclick="prevStep()" title="Passo anterior" aria-label="Passo anterior" disabled>‹</button>
+    <button class="ctrl-btn ctrl-play" id="btn-play" onclick="togglePlay()" title="Iniciar / Pausar" aria-label="Iniciar ou pausar">▶</button>
+    <button class="ctrl-btn" id="btn-next" onclick="nextStep()" title="Próximo passo" aria-label="Próximo passo">›</button>
+    <div class="progress-track" onclick="seekClick(event)"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+    <span class="ctrl-counter" id="step-counter">0 / 0</span>
+    <span class="kbd-hint">ESPAÇO play/pause · ← → navegar · R reiniciar</span>
+    <select class="speed-sel" onchange="setSpeed(this.value)" title="Velocidade" aria-label="Velocidade da jornada">
+      <option value="3000">Lento</option>
+      <option value="1800" selected>Normal</option>
+      <option value="1000">Rápido</option>
+      <option value="500">Turbo</option>
+    </select>
+  </div>
 </div><!-- /main -->
-
-<!-- Barra de controles GLOBAL — sempre visível, em qualquer aba/tela -->
-<div class="controls-bar">
-  <button class="ctrl-btn" onclick="restart()" title="Reiniciar" aria-label="Reiniciar jornada">↺</button>
-  <button class="ctrl-btn" id="btn-prev" onclick="prevStep()" title="Passo anterior" aria-label="Passo anterior" disabled>‹</button>
-  <button class="ctrl-btn ctrl-play" id="btn-play" onclick="togglePlay()" title="Iniciar / Pausar" aria-label="Iniciar ou pausar">▶</button>
-  <button class="ctrl-btn" id="btn-next" onclick="nextStep()" title="Próximo passo" aria-label="Próximo passo">›</button>
-  <div class="progress-track" onclick="seekClick(event)"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
-  <span class="ctrl-counter" id="step-counter">0 / 0</span>
-  <span class="kbd-hint">ESPAÇO play/pause · ← → navegar · R reiniciar</span>
-  <select class="speed-sel" onchange="setSpeed(this.value)" title="Velocidade" aria-label="Velocidade da jornada">
-    <option value="3000">Lento</option>
-    <option value="1800" selected>Normal</option>
-    <option value="1000">Rápido</option>
-    <option value="500">Turbo</option>
-  </select>
-</div>
-
-<!-- Tab bar — visível apenas em mobile/tablet -->
 
 <div class="completion-overlay" id="completion-overlay">
   <div class="completion-card">
@@ -1626,7 +1655,8 @@ function notifyTechTab() {
 // Alguns webviews do Android reportam 100dvh maior que a área visível e
 // empurram o rodapé de controles para fora da tela. Medimos e fixamos.
 function syncViewportHeight(){
-  const h = window.innerHeight;
+  const vv = window.visualViewport;
+  const h = Math.min(window.innerHeight, vv ? Math.round(vv.height) : Infinity);
   document.documentElement.style.setProperty('--app-h', h + 'px');
   // sem altura para dois painéis empilhados, foca no chat
   if (h <= 620 && activeTab === 'split') switchTab('chat');
