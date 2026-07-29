@@ -54,3 +54,15 @@ Pontos de atenção tratados:
 - Alvos de toque de 38–46px no celular; `font-size: 16px` no campo de chat para
   evitar o zoom automático do iOS.
 - `prefers-reduced-motion` respeitado e foco visível nos controles.
+
+### Regra de ouro das media queries
+
+Toda consulta baseada em **altura** (`max-height`) é obrigatoriamente combinada
+com `max-width: 860px`. Sem isso ela vaza para o layout de duas colunas do
+desktop, onde as regras de linha do grid pressupõem o empilhado — o resultado
+é a barra de controles caindo na mesma célula do painel técnico.
+
+A verificação automatizada varre 140 combinações de viewport (14 larguras ×
+10 alturas) checando três invariantes: nenhuma sobreposição entre os três
+painéis, nenhuma rolagem horizontal e a barra de controles sempre dentro da
+janela.
