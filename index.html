@@ -1,0 +1,1614 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Agentic Payments BR — Jornada Interativa v5</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+
+:root {
+  --chat-bg:#F0F2F5; --chat-surface:#FFFFFF; --border-light:#E5E5EA;
+  --txt-dark:#1C1C1E; --txt-mid:#48484A; --txt-light:#8E8E93;
+  --tech-bg:#07090D; --tech-surface:#0C0F16; --tech-card:#101520; --tech-border:#1A2235;
+  --c-user:#0A84FF; --c-agent:#30D158; --c-mcp:#FFD60A;
+  --c-go:#00ADD8; --c-ts:#3178C6;
+  --c-tier1:#F59E0B; --c-tier2:#8B5CF6;
+  --c-ranking:#10B981;
+  --c-gw:#FF375F; --c-merch:#FF9F0A; --c-mc:#FBBF24;
+  --c-pix:#06B6D4; --c-itp:#059669; --c-wb:#F472B6;
+  --c-emit:#636366;
+}
+
+*{box-sizing:border-box;margin:0;padding:0;}
+html{height:100%;}
+body{
+  font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+  background:#1A1A2E;
+  height:100vh;height:100dvh;
+  overflow:hidden;display:flex;flex-direction:column;
+  -webkit-text-size-adjust:100%;
+}
+/* Todo container que rola precisa poder encolher dentro do flex/grid */
+.main,.chat-panel,.tech-panel,.chat-messages,.message-flow{min-height:0;min-width:0;}
+.chat-messages,.message-flow,.tech-panel{overscroll-behavior:contain;-webkit-overflow-scrolling:touch;}
+
+/* ── TOP BAR ── */
+.topbar{background:#0D0D1A;border-bottom:1px solid #1A2235;padding:9px 20px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;}
+.logo-pill{background:linear-gradient(135deg,#FFD60A,#FF9F0A);color:#000;font-weight:700;font-size:11px;padding:3px 10px;border-radius:20px;}
+.topbar-title{color:#E2E8F0;font-size:13px;font-weight:500;margin-left:10px;}
+.agent-switcher{display:flex;gap:4px;background:#111827;padding:3px;border-radius:20px;border:1px solid #1A2235;}
+.agent-opt{display:flex;align-items:center;gap:5px;padding:4px 11px;border-radius:16px;font-size:11px;font-weight:500;cursor:pointer;color:#64748B;transition:all .2s;border:none;background:none;}
+.agent-opt.active{background:#1E2A45;color:#FFD60A;}
+.agent-dot{width:6px;height:6px;border-radius:50%;}
+
+/* ── MAIN ── */
+.main{flex:1;display:grid;grid-template-columns:420px 1fr;overflow:hidden;}
+
+/* ══ CHAT ══ */
+.chat-panel{background:var(--chat-bg);display:flex;flex-direction:column;border-right:1px solid #1A2235;min-height:0;overflow:hidden;}
+.chat-header{background:var(--chat-surface);border-bottom:1px solid var(--border-light);padding:10px 16px;display:flex;align-items:center;gap:10px;flex-shrink:0;}
+.chat-avatar{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;}
+.chat-agent-name{font-size:14px;font-weight:600;color:var(--txt-dark);}
+.chat-status{font-size:11px;color:var(--c-agent);display:flex;align-items:center;gap:4px;}
+.status-dot{width:6px;height:6px;background:var(--c-agent);border-radius:50%;animation:blink 2s infinite;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+.chat-header-right{margin-left:auto;font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--txt-light);text-align:right;}
+
+.chat-messages{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:14px 12px;display:flex;flex-direction:column;gap:6px;scroll-behavior:smooth;}
+.chat-messages::-webkit-scrollbar{width:4px;}
+.chat-messages::-webkit-scrollbar-thumb{background:#CBD5E1;border-radius:2px;}
+
+.date-div{text-align:center;font-size:11px;color:var(--txt-light);margin:6px 0;position:relative;}
+.date-div::before,.date-div::after{content:'';position:absolute;top:50%;width:34%;height:1px;background:var(--border-light);}
+.date-div::before{left:0;}.date-div::after{right:0;}
+
+.msg-row{display:flex;align-items:flex-end;gap:6px;opacity:0;transform:translateY(8px);transition:opacity .35s,transform .35s;}
+.msg-row.show{opacity:1;transform:translateY(0);}
+.msg-row.user-row{flex-direction:row-reverse;}
+.msg-av{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0;margin-bottom:2px;}
+.bubble{max-width:285px;padding:10px 14px;border-radius:18px;font-size:13.5px;line-height:1.5;}
+.bbl-user{background:var(--c-user);color:#fff;border-bottom-right-radius:4px;}
+.bbl-agent{background:var(--chat-surface);color:var(--txt-dark);border-bottom-left-radius:4px;box-shadow:0 1px 2px rgba(0,0,0,.1);}
+.bbl-alert{background:#FFFBEB;border:1.5px solid #F59E0B;}
+.msg-time{font-size:10px;color:var(--txt-light);margin-top:2px;text-align:right;}
+.user-row .msg-time{text-align:left;}
+
+/* Typing */
+.typing-bbl{background:var(--chat-surface);border-radius:18px;border-bottom-left-radius:4px;padding:12px 16px;box-shadow:0 1px 2px rgba(0,0,0,.1);display:flex;gap:4px;}
+.td{width:7px;height:7px;background:#8E8E93;border-radius:50%;animation:tb 1.2s infinite;}
+.td:nth-child(2){animation-delay:.2s;}.td:nth-child(3){animation-delay:.4s;}
+@keyframes tb{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-5px)}}
+
+/* Card input */
+.card-ui{background:var(--chat-surface);border-radius:12px;border:1px solid var(--border-light);overflow:hidden;max-width:278px;}
+.card-ui-hdr{background:#F8F8F8;padding:9px 14px;font-size:11px;font-weight:600;color:var(--txt-mid);border-bottom:1px solid var(--border-light);letter-spacing:.04em;}
+.card-ui-body{padding:11px 14px;display:flex;flex-direction:column;gap:7px;}
+.card-field{background:#F2F2F7;border-radius:8px;padding:9px 12px;font-size:13px;color:var(--txt-dark);}
+.card-field.mono{font-family:'IBM Plex Mono',monospace;letter-spacing:.08em;}
+.card-row{display:flex;gap:7px;}
+.card-field.half{flex:1;}.card-field.small{width:78px;}
+
+/* Confirm product card */
+.confirm-card{background:var(--chat-surface);border-radius:12px;border:1px solid var(--border-light);overflow:hidden;max-width:285px;}
+.cc-hdr{background:#F8F8F8;padding:9px 14px;font-size:11px;font-weight:600;color:var(--txt-mid);border-bottom:1px solid var(--border-light);}
+.cc-body{padding:11px 14px;display:flex;gap:10px;align-items:flex-start;}
+.cc-emoji{font-size:30px;flex-shrink:0;}
+.cc-name{font-size:13px;font-weight:600;color:var(--txt-dark);}
+.cc-price{font-size:15px;font-weight:700;color:var(--c-user);margin-top:2px;}
+.cc-detail{font-size:11px;color:var(--txt-light);margin-top:1px;}
+.cc-actions{padding:9px 14px;display:flex;gap:8px;border-top:1px solid var(--border-light);}
+.btn-cancel{flex:1;padding:8px;border-radius:8px;border:1px solid var(--border-light);background:none;color:var(--txt-mid);font-size:13px;font-weight:500;cursor:pointer;}
+
+/* Pay method selector */
+.pmc{background:var(--chat-surface);border-radius:12px;border:1px solid var(--border-light);overflow:hidden;max-width:295px;}
+.pmc-hdr{background:#F8F8F8;padding:9px 14px;font-size:11px;font-weight:600;color:var(--txt-mid);border-bottom:1px solid var(--border-light);}
+.pmc-opts{padding:9px 11px;display:flex;flex-direction:column;gap:7px;}
+.pmc-opt{display:flex;align-items:center;gap:11px;padding:11px 13px;border-radius:10px;border:2px solid var(--border-light);cursor:pointer;transition:all .2s;background:none;text-align:left;width:100%;}
+.pmc-opt:hover{border-color:#CBD5E1;background:#F8F8F8;}
+.pmc-opt.sel-card{border-color:var(--c-user);background:rgba(10,132,255,.05);}
+.pmc-opt.sel-pix{border-color:var(--c-pix);background:rgba(6,182,212,.05);}
+.pmc-icon{font-size:22px;flex-shrink:0;}
+.pmc-title{font-size:13px;font-weight:700;color:var(--txt-dark);}
+.pmc-sub{font-size:11px;color:var(--txt-light);margin-top:2px;}
+.pmc-badge{font-size:10px;font-weight:600;padding:2px 7px;border-radius:10px;margin-top:3px;display:inline-block;}
+.badge-card{background:rgba(10,132,255,.1);color:var(--c-user);}
+.badge-pix{background:rgba(6,182,212,.1);color:var(--c-pix);}
+
+/* Processing */
+.proc-bbl{border-radius:18px;border-bottom-left-radius:4px;padding:12px 14px;max-width:285px;}
+.prog-steps{display:flex;flex-direction:column;gap:5px;font-size:12px;}
+.prog-step{display:flex;align-items:center;gap:8px;opacity:.3;transition:opacity .3s,color .3s;}
+.prog-step.active{opacity:1;}
+.prog-step.done{opacity:1;color:#30D158;}
+.prog-icon{width:18px;font-size:12px;text-align:center;flex-shrink:0;}
+
+/* PIX QR Code bubble */
+.pix-bubble{background:var(--chat-surface);border-radius:12px;border:2px solid var(--c-pix);overflow:hidden;max-width:285px;}
+.pix-bbl-hdr{background:linear-gradient(135deg,#0891B2,#0E7490);padding:10px 14px;color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;gap:7px;}
+.pix-bbl-body{padding:12px 14px;display:flex;flex-direction:column;gap:10px;}
+.qr-placeholder{width:100%;aspect-ratio:1;background:#F8F8F8;border-radius:8px;border:1px solid var(--border-light);display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;}
+.qr-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;padding:8px;width:100%;height:100%;}
+.qr-cell{border-radius:1px;}
+.copia-cola-box{background:#F2F2F7;border-radius:8px;padding:9px 12px;font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--txt-mid);word-break:break-all;line-height:1.5;cursor:pointer;border:1px solid var(--border-light);}
+.copia-cola-box:hover{background:#E5E5EA;}
+.waiting-indicator{display:flex;align-items:center;gap:8px;padding:8px 0;font-size:11px;color:var(--c-pix);font-weight:500;}
+.wi-dot{width:8px;height:8px;background:var(--c-pix);border-radius:50%;animation:wipulse 1.2s infinite;}
+@keyframes wipulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.8)}}
+
+/* Receipt */
+.receipt-card{background:var(--chat-surface);border-radius:12px;overflow:hidden;max-width:290px;}
+.receipt-hdr{padding:11px 14px;color:#fff;font-size:13px;font-weight:700;display:flex;align-items:center;gap:7px;}
+.receipt-row{display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;color:var(--txt-mid);}
+.receipt-row strong{color:var(--txt-dark);font-weight:600;}
+.receipt-div{border:none;border-top:1px solid var(--border-light);margin:7px 0;}
+
+/* Error */
+.error-bbl{background:linear-gradient(135deg,#FFF0F0,#FFF5F5);border:1.5px solid #EF4444;border-radius:12px;padding:12px 14px;max-width:280px;}
+
+/* Section divider */
+.sec-div{text-align:center;margin:12px 0 5px;display:flex;align-items:center;gap:9px;}
+.sd-line{flex:1;height:1px;}
+.sd-pill{font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.1em;padding:3px 10px;border-radius:10px;border:1px solid;white-space:nowrap;}
+
+/* Confirm bad */
+.confirm-bad{background:var(--chat-surface);border-radius:12px;border:1.5px solid #EF4444;overflow:hidden;max-width:285px;}
+
+/* Buttons */
+.btn-primary{padding:9px;border-radius:8px;border:none;color:#fff;font-size:13px;font-weight:600;cursor:pointer;transition:all .2s;font-family:'Inter',sans-serif;}
+@keyframes pulseBtn{0%,100%{transform:scale(1);box-shadow:0 0 0 0 rgba(10,132,255,.4);}50%{transform:scale(1.03);box-shadow:0 0 0 6px rgba(10,132,255,0);}}
+.pulse{animation:pulseBtn 1.2s ease-in-out infinite;}
+@keyframes pulsePix{0%,100%{transform:scale(1);box-shadow:0 0 0 0 rgba(6,182,212,.4);}50%{transform:scale(1.03);box-shadow:0 0 0 6px rgba(6,182,212,0);}}
+.pulse-pix{animation:pulsePix 1.2s ease-in-out infinite;}
+@keyframes errPulse{0%,100%{box-shadow:0 0 0 0 rgba(239,68,68,.3);}50%{box-shadow:0 0 0 6px rgba(239,68,68,0);}}
+
+.chat-input-bar{background:var(--chat-surface);border-top:1px solid var(--border-light);padding:9px 12px;display:flex;align-items:center;gap:8px;flex-shrink:0;}
+.chat-input-field{flex:1;background:#F2F2F7;border:none;border-radius:20px;padding:9px 14px;font-size:13px;color:var(--txt-dark);outline:none;font-family:'Inter',sans-serif;}
+.send-btn{width:34px;height:34px;background:var(--c-user);border:none;border-radius:50%;color:#fff;font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+
+/* ══ TECH PANEL ══ */
+.tech-panel{background:var(--tech-bg);display:flex;flex-direction:column;overflow:hidden;}
+.tech-header{background:var(--tech-surface);border-bottom:1px solid var(--tech-border);padding:7px 16px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;}
+.tech-title{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--c-mcp);letter-spacing:.14em;font-weight:600;}
+.tech-subtitle{font-size:11px;color:#334155;}
+.phase-badge{padding:3px 10px;border-radius:10px;font-family:'IBM Plex Mono',monospace;font-size:9px;font-weight:600;letter-spacing:.05em;white-space:nowrap;}
+.waiting-badge{display:inline-flex;align-items:center;gap:5px;font-size:10px;color:#FF9F0A;font-weight:600;animation:fadeBlink 1.4s infinite;}
+@keyframes fadeBlink{0%,100%{opacity:1}50%{opacity:.4}}
+
+/* ── SEARCH ENGINE PANEL (new!) ── */
+.search-engine{padding:6px 14px;display:flex;flex-direction:column;gap:3px;flex-shrink:0;border-bottom:1px solid var(--tech-border);}
+.se-title{font-family:'IBM Plex Mono',monospace;font-size:9px;color:#475569;letter-spacing:.12em;text-transform:uppercase;margin-bottom:2px;}
+
+.se-layer{display:flex;align-items:center;gap:7px;padding:4px 9px;border-radius:6px;border:1px solid var(--tech-border);background:var(--tech-card);transition:all .35s;position:relative;overflow:hidden;}
+.se-layer::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;transition:background .3s;}
+.se-layer.active::before{background:currentColor;}
+.se-layer.done::before{background:var(--c-agent);}
+.se-layer-icon{font-size:14px;flex-shrink:0;}
+.se-layer-name{font-family:'IBM Plex Mono',monospace;font-size:9.5px;font-weight:600;flex:1;}
+.se-layer-status{font-size:9px;padding:2px 7px;border-radius:10px;font-family:'IBM Plex Mono',monospace;font-weight:600;flex-shrink:0;}
+.se-glow{position:absolute;inset:0;border-radius:6px;opacity:0;transition:opacity .35s;pointer-events:none;}
+.se-layer.active .se-glow{opacity:1;}
+
+/* Tier split row */
+.tier-row{display:grid;grid-template-columns:1fr 1fr;gap:4px;}
+.tier-block{padding:4px 8px;border-radius:6px;border:1px solid var(--tech-border);background:var(--tech-card);transition:all .35s;}
+.tier-block.active{border-color:currentColor;}
+.tier-label{font-family:'IBM Plex Mono',monospace;font-size:9px;font-weight:700;margin-bottom:2px;}
+.tier-items{font-size:9px;color:#475569;line-height:1.4;}
+.tier-item{display:flex;align-items:center;gap:4px;padding:1px 0;transition:color .3s;}
+.tier-item.hit{color:var(--c-tier1);}
+.tier-dot{width:4px;height:4px;border-radius:50%;flex-shrink:0;background:currentColor;opacity:.4;}
+.tier-item.hit .tier-dot{opacity:1;}
+
+/* ── PAYMENT LAYER STACK ── */
+.layer-stack{padding:5px 14px;display:flex;flex-direction:column;gap:3px;flex-shrink:0;}
+.ls-title{font-family:'IBM Plex Mono',monospace;font-size:9px;color:#475569;letter-spacing:.12em;text-transform:uppercase;margin-bottom:1px;}
+
+.layer{display:flex;align-items:center;gap:7px;padding:4px 9px;border-radius:6px;border:1px solid var(--tech-border);background:var(--tech-card);transition:all .4s;position:relative;overflow:hidden;}
+.layer::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;transition:background .3s;}
+.layer.active::before{background:currentColor;}
+.layer.done::before{background:var(--c-agent);}
+.layer.error-state{animation:errPulse 1.5s ease-in-out 3;}
+.layer-glow{position:absolute;inset:0;border-radius:6px;opacity:0;transition:opacity .4s;pointer-events:none;}
+.layer.active .layer-glow{opacity:1;}
+.layer-icon{font-size:13px;flex-shrink:0;}
+.layer-name{font-family:'IBM Plex Mono',monospace;font-size:9px;font-weight:600;flex:1;}
+.layer-status{font-size:9px;padding:2px 6px;border-radius:10px;font-family:'IBM Plex Mono',monospace;font-weight:600;flex-shrink:0;}
+
+/* Bifurcation */
+.bif-bar{display:flex;align-items:center;gap:7px;padding:3px 0;}
+.bif-line{flex:1;height:1px;background:linear-gradient(90deg,transparent,#1A2235);}
+.bif-line.r{background:linear-gradient(90deg,#1A2235,transparent);}
+.bif-label{font-family:'IBM Plex Mono',monospace;font-size:8px;color:#334155;letter-spacing:.1em;white-space:nowrap;}
+
+.branches-row{display:grid;grid-template-columns:1fr 1fr;gap:6px;}
+.branch{display:flex;flex-direction:column;gap:3px;border:1px solid var(--tech-border);border-radius:7px;padding:7px 5px 5px;transition:border-color .3s;}
+.branch.active-card{border-color:var(--c-gw);}
+.branch.active-pix{border-color:var(--c-pix);}
+.branch-hdr{font-family:'IBM Plex Mono',monospace;font-size:8.5px;font-weight:600;text-align:center;padding:3px;border-radius:4px;background:rgba(255,255,255,.03);display:flex;align-items:center;justify-content:center;gap:4px;margin-bottom:2px;}
+.branch-layer{padding:4px 7px;gap:5px;}
+.branch .layer-name{font-size:8.5px;}
+.branch .layer-status{font-size:8px;}
+.branch.dim .layer{opacity:.25;}
+
+/* Message flow */
+.tech-div{border:none;border-top:1px solid var(--tech-border);margin:0 14px;flex-shrink:0;}
+.message-flow{flex:1;overflow-y:auto;padding:7px 14px;display:flex;flex-direction:column;gap:5px;}
+.message-flow::-webkit-scrollbar{width:3px;}
+.message-flow::-webkit-scrollbar-thumb{background:#1A2235;}
+.flow-msg{background:var(--tech-card);border:1px solid var(--tech-border);border-radius:6px;padding:8px 11px;opacity:0;transform:translateX(10px);transition:opacity .35s,transform .35s;}
+.flow-msg.show{opacity:1;transform:translateX(0);}
+.flow-msg-hdr{display:flex;align-items:center;gap:7px;margin-bottom:5px;}
+.flow-badge{font-family:'IBM Plex Mono',monospace;font-size:9px;font-weight:600;padding:2px 7px;border-radius:4px;border:1px solid;letter-spacing:.03em;}
+.flow-actors{font-size:10px;color:#475569;display:flex;align-items:center;gap:4px;}
+.flow-body{font-family:'IBM Plex Mono',monospace;font-size:9.5px;color:#64748B;line-height:1.6;}
+.flow-body .k{color:#7DD3FC;}.flow-body .v{color:#86EFAC;}
+.flow-body .h{color:var(--c-mcp);font-weight:600;}
+.flow-body .s{color:#FCA5A5;}.flow-body .c{color:#334155;}
+.flow-body .g{color:var(--c-go);}.flow-body .t{color:var(--c-ts);}
+.flow-conn{display:flex;align-items:center;gap:5px;padding:0 11px;opacity:0;transition:opacity .3s;}
+.flow-conn.show{opacity:1;}
+.conn-dot{width:5px;height:5px;border-radius:50%;flex-shrink:0;}
+.conn-line{flex:1;height:1px;opacity:.3;}
+.conn-arrow{font-size:10px;}
+
+/* Controls */
+.controls-bar{background:var(--tech-surface);border-top:1px solid var(--tech-border);padding:7px 16px;display:flex;align-items:center;gap:9px;flex-shrink:0;}
+.progress-track{flex:1;height:3px;background:#1A2235;border-radius:2px;overflow:hidden;cursor:pointer;}
+.progress-fill{height:100%;background:var(--c-mcp);border-radius:2px;box-shadow:0 0 6px var(--c-mcp);transition:width .4s ease;}
+.ctrl-btn{width:32px;height:32px;border-radius:7px;border:1px solid #1A2235;background:var(--tech-card);color:#64748B;font-size:13px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s;}
+.ctrl-btn:hover{border-color:var(--c-mcp);color:var(--c-mcp);}
+.ctrl-btn:disabled{opacity:.3;cursor:default;}
+.ctrl-play{width:40px;height:40px;background:var(--c-mcp);border-color:var(--c-mcp);color:#000;font-size:15px;border-radius:50%;}
+.ctrl-play:hover{background:#e6c200;}
+.ctrl-counter{font-family:'IBM Plex Mono',monospace;font-size:10px;color:#475569;white-space:nowrap;}
+.speed-sel{background:var(--tech-card);border:1px solid #1A2235;border-radius:6px;padding:5px 8px;color:#64748B;font-family:'IBM Plex Mono',monospace;font-size:9px;cursor:pointer;outline:none;}
+
+/* ═══════════════════════════════════════════════════════════════
+   RESPONSIVIDADE — Windows / Tablet / Celular (inclui Razr 50)
+   Estratégia:
+   · barra de controles é rodapé GLOBAL (funciona nas 2 abas)
+   · seletor de abas fica logo abaixo da topbar em telas pequenas
+   · larguras dos balões são fluidas (nunca estouram a viewport)
+   · modo compacto extra para telas baixas (dobrável / paisagem)
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ── Grid principal: colunas fluidas ── */
+.main{grid-template-columns:minmax(0,420px) minmax(0,1fr);}
+@media (min-width:861px) and (max-width:1100px){
+  .main{grid-template-columns:minmax(0,340px) minmax(0,1fr);}
+}
+@media (min-width:1600px){
+  .main{grid-template-columns:minmax(0,480px) minmax(0,1fr);}
+}
+
+/* ── Topbar: título encolhe, switcher rola na horizontal ── */
+.topbar{gap:10px;}
+.topbar>div:first-child{min-width:0;overflow:hidden;}
+.topbar-title{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.agent-switcher{flex-shrink:0;max-width:100%;overflow-x:auto;scrollbar-width:none;}
+.agent-switcher::-webkit-scrollbar{display:none;}
+.agent-opt{flex-shrink:0;white-space:nowrap;}
+
+/* ── Bolhas e cards do chat: largura fluida ── */
+.msg-row>div{min-width:0;max-width:100%;}
+.bubble,.card-ui,.confirm-card,.pmc,.pix-bubble,.receipt-card,.proc-bbl,.error-bbl,.confirm-bad{
+  max-width:min(285px, calc(100vw - 84px));
+}
+
+/* ── Painel técnico ── */
+.tech-header{position:sticky;top:0;z-index:5;}
+.flow-msg{word-break:break-word;}
+
+/* ── Barra de controles: rodapé global ── */
+.controls-bar{
+  padding-left:max(16px, env(safe-area-inset-left));
+  padding-right:max(16px, env(safe-area-inset-right));
+  padding-bottom:max(7px, env(safe-area-inset-bottom));
+}
+.ctrl-btn,.tab-btn,.speed-sel{touch-action:manipulation;}
+
+/* ── Seletor de abas (chat / técnico) ── */
+.tab-bar{display:none;}
+.tab-btn{
+  flex:1;border:1px solid #1A2235;background:#111827;color:#64748B;
+  font-size:12.5px;font-weight:600;font-family:'Inter',sans-serif;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;gap:6px;
+  border-radius:9px;min-height:40px;padding:8px;transition:all .2s;
+}
+.tab-btn.active{background:#1E2A45;color:#FFD60A;border-color:#FFD60A55;}
+.tab-btn-badge{background:#EF4444;color:#fff;font-size:9px;font-weight:700;padding:1px 5px;border-radius:8px;display:none;}
+.tab-btn-badge.show{display:inline-block;}
+
+/* ═══ TABLET E CELULAR — um painel por vez ═══════════════════ */
+@media (max-width:860px){
+  .tab-bar{
+    display:flex;flex-shrink:0;gap:6px;z-index:50;
+    background:#0D0D1A;border-bottom:1px solid #1E2A45;
+    padding:6px max(10px, env(safe-area-inset-right)) 6px max(10px, env(safe-area-inset-left));
+  }
+
+  .main{grid-template-columns:1fr;grid-template-rows:1fr;position:relative;}
+
+  /* Padrão: chat visível; aba técnica escondida */
+  .chat-panel{display:flex;border-right:none;}
+  .tech-panel{display:none;}
+  .main.tab-tech-active .chat-panel{display:none;}
+  .main.tab-tech-active .tech-panel{display:flex;overflow-y:auto;}
+
+  /* No mobile o painel técnico vira scroll corrido */
+  .message-flow{flex:0 0 auto;overflow-y:visible;max-height:none;}
+
+  .completion-overlay{z-index:200;top:0!important;bottom:0!important;}
+
+  /* Topbar compacta */
+  .topbar{padding:7px 12px;}
+  .topbar-title{font-size:11px;}
+  .logo-pill{font-size:10px;padding:3px 8px;}
+  .agent-switcher{gap:2px;}
+  .agent-opt{padding:3px 8px;font-size:10px;}
+  .chat-header-right{display:none;}
+
+  /* Evita o zoom automático do iOS ao tocar no campo */
+  .chat-input-field{font-size:16px;}
+
+  /* Painel técnico compacto */
+  .tech-header{padding:6px 14px;}
+  .search-engine{padding:5px 12px;gap:3px;}
+  .se-title{font-size:8.5px;}
+  .se-layer{padding:3px 8px;}
+  .tier-row{gap:3px;}
+  .tier-block{padding:3px 7px;}
+  .layer-stack{padding:4px 12px;gap:3px;}
+  .ls-title{font-size:8.5px;}
+  .layer{padding:3px 8px;}
+  .branch-layer{padding:3px 6px;}
+  .bif-bar{padding:2px 0;}
+  .message-flow{padding:6px 12px;gap:5px;}
+
+  /* Alvos de toque maiores */
+  .ctrl-play{width:46px;height:46px;font-size:16px;}
+  .ctrl-btn{width:38px;height:38px;font-size:14px;}
+}
+
+/* ═══ CELULAR — controles em duas linhas ═════════════════════ */
+@media (max-width:620px){
+  .controls-bar{flex-wrap:wrap;row-gap:9px;justify-content:center;padding-top:9px;}
+  .progress-track{order:-2;flex:1 1 auto;min-width:120px;height:5px;}
+  .ctrl-counter{order:-1;flex:0 0 auto;}
+  .speed-sel{margin-left:4px;padding:8px;font-size:10px;}
+}
+
+/* ═══ CABEÇALHO TÉCNICO COMPACTO ════════════════════════════ */
+@media (max-width:520px){
+  .tech-header{padding:6px 12px;}
+  .tech-header>div:first-child{display:none;}
+  .phase-badge{white-space:normal;font-size:9px;line-height:1.35;flex:1;text-align:center;}
+}
+
+/* ═══ TELAS ESTREITAS (Razr 50 dobrado / tela externa ~373px) ═ */
+@media (max-width:430px){
+  .topbar-title{display:none;}
+  .topbar{padding:6px 10px;gap:8px;}
+  .logo-pill{font-size:9.5px;padding:3px 7px;}
+  .agent-opt{padding:3px 7px;font-size:9.5px;gap:4px;}
+  .chat-messages{padding:12px 8px;}
+  .chat-header{padding:8px 12px;}
+  .msg-av{width:22px;height:22px;}
+  .bubble,.card-ui,.confirm-card,.pmc,.pix-bubble,.receipt-card,.proc-bbl,.error-bbl,.confirm-bad{
+    max-width:calc(100vw - 60px);
+  }
+  /* cards com max-width inline no JS também precisam ceder */
+  .chat-messages [style*="max-width"]{max-width:calc(100vw - 60px)!important;}
+  .tier-label,.branch-hdr{font-size:8px;}
+  .tier-items,.tier-item{font-size:8.5px;}
+  /* controles cabem em UMA linha — altura é o recurso escasso aqui */
+  .controls-bar{flex-wrap:nowrap;gap:6px;padding-left:8px;padding-right:8px;}
+  .progress-track{order:0;flex:1 1 24px;min-width:24px;}
+  .ctrl-counter{order:0;font-size:9px;}
+  .speed-sel{margin-left:0;font-size:9px;padding:7px 5px;}
+}
+@media (max-width:360px){
+  /* a barra de progresso já comunica o avanço */
+  .ctrl-counter{display:none;}
+}
+
+/* ═══ ALTURA BAIXA — paisagem no celular / tela externa ══════ */
+@media (max-height:620px){
+  /* O painel técnico inteiro passa a rolar para o log não ser esmagado */
+  .tech-panel{overflow-y:auto;}
+  .message-flow{flex:0 0 auto;overflow-y:visible;max-height:none;}
+}
+@media (max-height:560px){
+  .topbar{padding:5px 12px;}
+  .topbar-title{display:none;}
+  .tab-bar{padding-top:4px;padding-bottom:4px;}
+  .tab-btn{min-height:34px;padding:5px;font-size:11.5px;}
+  /* recupera altura de leitura: cabeçalho e campo do chat mais enxutos */
+  .chat-header{padding:5px 12px;gap:8px;}
+  .chat-avatar{width:26px;height:26px;font-size:13px;}
+  .chat-agent-name{font-size:12.5px;}
+  .chat-status{font-size:10px;}
+  .chat-messages{padding:10px;}
+  .chat-input-bar{padding:5px 10px;}
+  .chat-input-field{padding:6px 12px;}
+  .send-btn{width:28px;height:28px;font-size:13px;}
+  .controls-bar{padding-top:6px;}
+  .ctrl-play{width:38px;height:38px;font-size:14px;}
+  .ctrl-btn{width:32px;height:32px;font-size:13px;}
+  .completion-card{padding:18px 22px;gap:7px;}
+  .completion-icon{font-size:34px;}
+  .completion-title{font-size:17px;}
+}
+
+/* Tela externa do dobrável: o campo de digitação é decorativo (readonly)
+   — escondê-lo devolve ~50px de área de leitura ao chat. */
+@media (max-height:430px){
+  .chat-input-bar{display:none;}
+  .chat-status{display:none;}
+}
+
+/* ═══ OVERLAY DE CONCLUSÃO EM TELA PEQUENA ═══════════════════ */
+@media (max-width:520px){
+  .completion-card{padding:24px 20px;margin:16px;max-width:calc(100vw - 32px);}
+  .completion-icon{font-size:42px;}
+  .completion-title{font-size:18px;}
+  .completion-sub{font-size:12px;}
+  .stat-n{font-size:18px;}
+}
+
+/* ═══ DICA DE TECLADO — só onde existe teclado ═══════════════ */
+@media (hover:none),(max-width:860px){
+  .kbd-hint{display:none;}
+}
+
+/* ═══ ACESSIBILIDADE ═════════════════════════════════════════ */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{
+    animation-duration:.01ms!important;animation-iteration-count:1!important;
+    transition-duration:.01ms!important;scroll-behavior:auto!important;
+  }
+}
+.ctrl-btn:focus-visible,.tab-btn:focus-visible,.agent-opt:focus-visible,
+.btn-primary:focus-visible,.pmc-opt:focus-visible,.restart-btn:focus-visible{
+  outline:2px solid #FFD60A;outline-offset:2px;
+}
+
+.completion-overlay{display:none;position:fixed;inset:0;background:rgba(10,13,20,.88);backdrop-filter:blur(8px);z-index:200;align-items:center;justify-content:center;flex-direction:column;}
+.completion-overlay.show{display:flex;}
+.completion-card{background:#0C0F16;border:1px solid #FFD60A44;border-radius:16px;padding:30px 38px;max-width:420px;text-align:center;display:flex;flex-direction:column;gap:11px;}
+.completion-icon{font-size:50px;}
+.completion-title{font-size:21px;font-weight:700;color:#30D158;}
+.completion-sub{font-size:13px;color:#64748B;line-height:1.6;}
+.completion-stats{display:flex;gap:14px;justify-content:center;margin-top:3px;}
+.stat-item{text-align:center;}
+.stat-n{font-size:21px;font-weight:700;color:#FFD60A;font-family:'IBM Plex Mono',monospace;}
+.stat-l{font-size:10px;color:#475569;}
+.restart-btn{background:#FFD60A;color:#000;border:none;border-radius:10px;padding:11px 26px;font-size:14px;font-weight:700;cursor:pointer;margin-top:6px;font-family:'Inter',sans-serif;}
+.kbd-hint{font-family:'IBM Plex Mono',monospace;font-size:9px;color:#2A3550;letter-spacing:.08em;pointer-events:none;white-space:nowrap;flex-shrink:0;}
+@media (max-width:1180px){.kbd-hint{display:none;}}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div style="display:flex;align-items:center;">
+    <span class="logo-pill">⚡ MCP BR</span>
+    <span class="topbar-title">Agentic Payments BR — Jornada Interativa v5</span>
+  </div>
+  <div class="agent-switcher">
+    <button class="agent-opt active" data-agent="claude" onclick="switchAgent(this)"><span class="agent-dot" style="background:#30D158"></span>Claude</button>
+    <button class="agent-opt" data-agent="chatgpt" onclick="switchAgent(this)"><span class="agent-dot" style="background:#10B981"></span>ChatGPT</button>
+    <button class="agent-opt" data-agent="gemini" onclick="switchAgent(this)"><span class="agent-dot" style="background:#4285F4"></span>Gemini</button>
+    <button class="agent-opt" data-agent="copilot" onclick="switchAgent(this)"><span class="agent-dot" style="background:#00B4D8"></span>Copilot</button>
+  </div>
+</div>
+
+<div class="tab-bar" id="tab-bar">
+  <button class="tab-btn active" id="tab-btn-chat" onclick="switchTab('chat')">
+    💬 Chat
+  </button>
+  <button class="tab-btn" id="tab-btn-tech" onclick="switchTab('tech')">
+    ⚡ Técnico
+    <span class="tab-btn-badge" id="tab-badge">▶</span>
+  </button>
+</div><!-- /tab-bar -->
+
+<div class="main">
+  <!-- CHAT -->
+  <div class="chat-panel">
+    <div class="chat-header">
+      <div class="chat-avatar" id="chat-avatar" style="background:linear-gradient(135deg,#30D158,#0A84FF);">🤖</div>
+      <div>
+        <div class="chat-agent-name" id="chat-agent-name">Claude</div>
+        <div class="chat-status"><div class="status-dot"></div>Assistente de compras ativo</div>
+      </div>
+      <div class="chat-header-right">Plataforma de IA agnóstica.<br>Motor de busca + pagamentos BR.</div>
+    </div>
+    <div class="chat-messages" id="chat-messages"><div class="date-div">Hoje, 14:32</div></div>
+    <div class="chat-input-bar">
+      <input class="chat-input-field" id="chat-input" placeholder="Mensagem..." readonly>
+      <button class="send-btn">↑</button>
+    </div>
+  </div>
+
+  <!-- TECH -->
+  <div class="tech-panel">
+    <div class="tech-header">
+      <div>
+        <div class="tech-title">CAMADAS TÉCNICAS — TEMPO REAL</div>
+        <div class="tech-subtitle">LLM → MCP TypeScript → Go Core → ITP/Banco</div>
+      </div>
+      <div id="phase-badge" class="phase-badge" style="background:#1A2235;color:#475569">Aguardando...</div>
+    </div>
+
+    <!-- SEARCH ENGINE -->
+    <div class="search-engine" id="search-engine">
+      <div class="se-title">🔍 Motor de Busca Semântica</div>
+
+      <div class="se-layer" id="se-llm" style="color:var(--c-ts)">
+        <div class="se-glow" style="background:rgba(49,120,198,.05)"></div>
+        <div class="se-layer-icon">🧠</div>
+        <div><div class="se-layer-name" style="color:var(--c-ts)">LLM → MCP TypeScript</div><div style="font-size:9px;color:#475569;">Extração semântica · Parâmetros de intent</div></div>
+        <div class="se-layer-status" id="ss-llm" style="background:#111827;color:#334155">idle</div>
+      </div>
+
+      <div class="se-layer" id="se-go" style="color:var(--c-go)">
+        <div class="se-glow" style="background:rgba(0,173,216,.05)"></div>
+        <div class="se-layer-icon">⚙️</div>
+        <div><div class="se-layer-name" style="color:var(--c-go)">Go Core — Guardrails</div><div style="font-size:9px;color:#475569;">Zero-Trust · Regras determinísticas · Orquestração</div></div>
+        <div class="se-layer-status" id="ss-go" style="background:#111827;color:#334155">idle</div>
+      </div>
+
+      <!-- Tier split -->
+      <div class="tier-row" id="tier-row">
+        <div class="tier-block" id="tier1" style="color:var(--c-tier1)">
+          <div class="tier-label" style="color:var(--c-tier1)">⭐ Tier 1 — Parceiros</div>
+          <div class="tier-items" id="tier1-items">
+            <div class="tier-item" data-id="t1a"><span class="tier-dot"></span>ERP SAP / TOTVS direto</div>
+            <div class="tier-item" data-id="t1b"><span class="tier-dot"></span>VTEX / Shopify Plus</div>
+            <div class="tier-item" data-id="t1c"><span class="tier-dot"></span>API /mcp-lookup (300ms)</div>
+          </div>
+        </div>
+        <div class="tier-block" id="tier2" style="color:var(--c-tier2)">
+          <div class="tier-label" style="color:var(--c-tier2)">🔌 Tier 2 — Hubs</div>
+          <div class="tier-items" id="tier2-items">
+            <div class="tier-item" data-id="t2a"><span class="tier-dot"></span>Anymarket / Plugg.To</div>
+            <div class="tier-item" data-id="t2b"><span class="tier-dot"></span>Loggi / Lalamove</div>
+            <div class="tier-item" data-id="t2c"><span class="tier-dot"></span>Redis async queue</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="se-layer" id="se-ranking" style="color:var(--c-ranking)">
+        <div class="se-glow" style="background:rgba(16,185,129,.05)"></div>
+        <div class="se-layer-icon">📊</div>
+        <div><div class="se-layer-name" style="color:var(--c-ranking)">Go Core — Ranking Ponderado</div><div style="font-size:9px;color:#475569;">Tier Match · Contexto · Reputação · Take Rate</div></div>
+        <div class="se-layer-status" id="ss-ranking" style="background:#111827;color:#334155">idle</div>
+      </div>
+    </div>
+
+    <!-- PAYMENT LAYERS -->
+    <div class="layer-stack" id="layer-stack">
+      <div class="ls-title">💳 Camadas de Pagamento</div>
+
+      <div class="layer" id="layer-mcp" style="color:var(--c-mcp)">
+        <div class="layer-glow" style="background:rgba(255,214,10,.04)"></div>
+        <div class="layer-icon">⚡</div>
+        <div><div class="layer-name" style="color:var(--c-mcp)">MCP Layer — Nossa Solução</div><div style="font-size:8.5px;color:#475569;">Mandate SDK · BCP · Orchestração</div></div>
+        <div class="layer-status" id="s-mcp" style="background:#111827;color:#334155">idle</div>
+      </div>
+
+      <div class="layer" id="layer-ap2" style="color:#60A5FA">
+        <div class="layer-glow" style="background:rgba(96,165,250,.04)"></div>
+        <div class="layer-icon">🔏</div>
+        <div><div class="layer-name" style="color:#60A5FA">AP2 — Mandates</div><div style="font-size:8.5px;color:#475569;">Intent → Cart → Payment Mandate</div></div>
+        <div class="layer-status" id="s-ap2" style="background:#111827;color:#334155">idle</div>
+      </div>
+
+      <div class="bif-bar">
+        <div class="bif-line"></div>
+        <div class="bif-label">rail de pagamento</div>
+        <div class="bif-line r"></div>
+      </div>
+
+      <div class="branches-row">
+        <!-- Cartão -->
+        <div class="branch" id="branch-card">
+          <div class="branch-hdr" style="color:var(--c-gw)"><span>💳</span>Cartão</div>
+          <div class="layer branch-layer" id="layer-gw" style="color:var(--c-gw)">
+            <div class="layer-glow" style="background:rgba(255,55,95,.04)"></div>
+            <div class="layer-icon" style="font-size:11px;">🏦</div>
+            <div><div class="layer-name" style="color:var(--c-gw);font-size:8.5px;">Adquirente/Gateway</div></div>
+            <div class="layer-status" id="s-gw" style="background:#111827;color:#334155;font-size:8px;">idle</div>
+          </div>
+          <div class="layer branch-layer" id="layer-mc" style="color:var(--c-mc)">
+            <div class="layer-glow" style="background:rgba(255,214,10,.04)"></div>
+            <div class="layer-icon" style="font-size:11px;">🌐</div>
+            <div><div class="layer-name" style="color:var(--c-mc);font-size:8.5px;">Bandeira de Cartão</div></div>
+            <div class="layer-status" id="s-mc" style="background:#111827;color:#334155;font-size:8px;">idle</div>
+          </div>
+          <div class="layer branch-layer" id="layer-emit" style="color:var(--c-emit)">
+            <div class="layer-glow" style="background:rgba(99,99,102,.04)"></div>
+            <div class="layer-icon" style="font-size:11px;">💳</div>
+            <div><div class="layer-name" style="color:var(--c-emit);font-size:8.5px;">Emissor (Banco)</div></div>
+            <div class="layer-status" id="s-emit" style="background:#111827;color:#334155;font-size:8px;">idle</div>
+          </div>
+        </div>
+        <!-- PIX -->
+        <div class="branch" id="branch-pix">
+          <div class="branch-hdr" style="color:var(--c-pix)"><span>⚡</span>PIX Real</div>
+          <div class="layer branch-layer" id="layer-go" style="color:var(--c-go)">
+            <div class="layer-glow" style="background:rgba(0,173,216,.04)"></div>
+            <div class="layer-icon" style="font-size:11px;">⚙️</div>
+            <div><div class="layer-name" style="color:var(--c-go);font-size:8.5px;">Go Core + Guardrails</div></div>
+            <div class="layer-status" id="s-go" style="background:#111827;color:#334155;font-size:8px;">idle</div>
+          </div>
+          <div class="layer branch-layer" id="layer-itp" style="color:var(--c-itp)">
+            <div class="layer-glow" style="background:rgba(5,150,105,.04)"></div>
+            <div class="layer-icon" style="font-size:11px;">🏛️</div>
+            <div><div class="layer-name" style="color:var(--c-itp);font-size:8.5px;">ITP/Banco (Celcoin)</div></div>
+            <div class="layer-status" id="s-itp" style="background:#111827;color:#334155;font-size:8px;">idle</div>
+          </div>
+          <div class="layer branch-layer" id="layer-wb" style="color:var(--c-wb)">
+            <div class="layer-glow" style="background:rgba(244,114,182,.04)"></div>
+            <div class="layer-icon" style="font-size:11px;">🔔</div>
+            <div><div class="layer-name" style="color:var(--c-wb);font-size:8.5px;">Webhook + Redis</div></div>
+            <div class="layer-status" id="s-wb" style="background:#111827;color:#334155;font-size:8px;">idle</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <hr class="tech-div">
+    <div class="message-flow" id="message-flow">
+      <div style="color:#1A2235;font-size:11px;font-family:'IBM Plex Mono',monospace;text-align:center;margin-top:16px;letter-spacing:.1em;">AGUARDANDO INÍCIO</div>
+    </div>
+  </div>
+</div><!-- /main -->
+
+<!-- Barra de controles GLOBAL — sempre visível, em qualquer aba/tela -->
+<div class="controls-bar">
+  <button class="ctrl-btn" onclick="restart()" title="Reiniciar" aria-label="Reiniciar jornada">↺</button>
+  <button class="ctrl-btn" id="btn-prev" onclick="prevStep()" title="Passo anterior" aria-label="Passo anterior" disabled>‹</button>
+  <button class="ctrl-btn ctrl-play" id="btn-play" onclick="togglePlay()" title="Iniciar / Pausar" aria-label="Iniciar ou pausar">▶</button>
+  <button class="ctrl-btn" id="btn-next" onclick="nextStep()" title="Próximo passo" aria-label="Próximo passo">›</button>
+  <div class="progress-track" onclick="seekClick(event)"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+  <span class="ctrl-counter" id="step-counter">0 / 0</span>
+  <span class="kbd-hint">ESPAÇO play/pause · ← → navegar · R reiniciar</span>
+  <select class="speed-sel" onchange="setSpeed(this.value)" title="Velocidade" aria-label="Velocidade da jornada">
+    <option value="3000">Lento</option>
+    <option value="1800" selected>Normal</option>
+    <option value="1000">Rápido</option>
+    <option value="500">Turbo</option>
+  </select>
+</div>
+
+<!-- Tab bar — visível apenas em mobile/tablet -->
+
+<div class="completion-overlay" id="completion-overlay">
+  <div class="completion-card">
+    <div class="completion-icon" id="co-icon">✅</div>
+    <div class="completion-title" id="co-title">Jornada concluída!</div>
+    <div class="completion-sub" id="co-sub"></div>
+    <div class="completion-stats">
+      <div class="stat-item"><div class="stat-n" id="co-method">—</div><div class="stat-l">método</div></div>
+      <div class="stat-item"><div class="stat-n">R$449</div><div class="stat-l">valor</div></div>
+      <div class="stat-item"><div class="stat-n" id="co-settle">—</div><div class="stat-l">settlement</div></div>
+    </div>
+    <button class="restart-btn" onclick="restart()">↺ Repetir</button>
+  </div>
+</div>
+
+
+<script>
+const AGENTS = {
+  claude:  { name:'Claude',  emoji:'🟢', color:'#30D158' },
+  chatgpt: { name:'ChatGPT', emoji:'🤎', color:'#10B981' },
+  gemini:  { name:'Gemini',  emoji:'🔵', color:'#4285F4' },
+  copilot: { name:'Copilot', emoji:'🔷', color:'#00B4D8' },
+};
+let agent = 'claude';
+const A = () => AGENTS[agent];
+
+// ── STATE ──────────────────────────────────────────────────────
+let steps = [], cur = -1, playing = false, timer = null, speed = 1800;
+let waitCard = false, waitConfirm = false, waitPayMethod = false, waitPix = false, waitNovaCompra = false;
+let payMethod = null;
+
+// ── STEPS ──────────────────────────────────────────────────────
+function buildSteps() { return [
+
+// ═══ FASE 0 — TOKENIZAÇÃO DO CARTÃO ═══════════════════════════
+{ phase:'FASE 0 — Enrollment do Cartão', pc:'#BF5AF2',
+  search:null, payment:'mcp',
+  chat:{ type:'agent', text:'Olá! Para começar, preciso cadastrar seu cartão de crédito. O número nunca é armazenado — apenas um token seguro é criado. 🔐' },
+  tech:{ from:'Plataforma de IA', to:'Usuário', ret:true, badge:'ONBOARDING', bc:'#BF5AF2',
+    payload:`<span class="h">// Setup — Fase 0</span>\n<span class="k">action</span>: <span class="v">"request_card_enrollment"</span>\n<span class="t">// MCP TypeScript recebe intent\n// repassa para Go Core</span>` }},
+
+{ phase:'FASE 0 — Enrollment do Cartão', pc:'#BF5AF2',
+  search:null, payment:'mcp',
+  chat:{ type:'card-input' },
+  tech:{ from:'Usuário', to:'Adquirente/Gateway', ret:false, badge:'CARD INPUT', bc:'#BF5AF2',
+    payload:`<span class="h">// Dados → Adquirente via HTTPS</span>\n<span class="k">pan</span>: <span class="v">"5432 •••• •••• 4321"</span>\n<span class="k">holder</span>: <span class="v">"LEE M. CARDHOLDER"</span>\n<span class="c">// PAN nunca passa pela Plataforma\n// nem pelo Go Core</span>` }},
+
+{ phase:'FASE 0 — Enrollment do Cartão', pc:'#BF5AF2',
+  search:null, payment:'mcp',
+  chat:null,
+  tech:{ from:'Adquirente/Gateway', to:'Tokenizadora (MDES)', ret:false, badge:'TOKENIZAÇÃO', bc:'#BF5AF2',
+    payload:`<span class="h">// Agentic Token provisionado</span>\n<span class="k">token</span>: <span class="v">"5123 4567 8901 2345"</span>\n<span class="k">dspId</span>: <span class="v">"mcp-br-agent-v1"</span>\n<span class="k">spendLimit</span>: <span class="v">50000</span>` }},
+
+{ phase:'FASE 0 — Enrollment do Cartão', pc:'#BF5AF2',
+  search:null, payment:'mcp',
+  chat:{ type:'card-confirmed', last4:'4321', brand:'Mastercard', limit:'R$ 500/txn' },
+  tech:{ from:'MCP Layer', to:'Usuário', ret:true, badge:'CARTÃO PRONTO', bc:'#30D158',
+    payload:`<span class="h">// Cartão pronto para uso agêntico</span>\n<span class="k">status</span>: <span class="v">"ACTIVE"</span>\n<span class="k">pan_stored</span>: <span class="v">false</span> <span class="c">// ✓ seguro</span>` }},
+
+// ═══ FASE 1 — BUSCA SEMÂNTICA ══════════════════════════════════
+{ phase:'FASE 1 — Tradução Semântica (LLM)', pc:'#3178C6',
+  search:'llm', payment:null,
+  chat:{ type:'user', text:'Compra um tênis Nike Air Max 42 pra mim. Não quero gastar mais de R$ 500.' },
+  tech:{ from:'Plataforma de IA', to:'MCP TypeScript', ret:false, badge:'INTENT CAPTURE', bc:'#3178C6',
+    payload:`<span class="h">// LLM extrai parâmetros semânticos</span>\n<span class="t">// TypeScript MCP recebe payload</span>\n<span class="k">intent</span>: <span class="v">"product_purchase"</span>\n<span class="k">produto</span>: <span class="v">"Nike Air Max 42"</span>\n<span class="k">tamanho</span>: <span class="v">"42"</span>\n<span class="k">tool</span>: <span class="v">"search_and_buy"</span>` }},
+
+{ phase:'FASE 1 — Guardrails Go Core', pc:'#00ADD8',
+  search:'go', payment:null,
+  chat:null,
+  tech:{ from:'MCP TypeScript', to:'Go Core', ret:false, badge:'GUARDRAILS', bc:'#00ADD8',
+    payload:`<span class="h">// Go Core — Validação Zero-Trust</span>\n<span class="g">// Verificações determinísticas:</span>\n<span class="k">valor_ok</span>: <span class="v">449.00 < 500.00</span> <span class="c">✓</span>\n<span class="k">mandato_ativo</span>: <span class="v">true</span> <span class="c">✓</span>\n<span class="k">fornecedor_permitido</span>: <span class="v">true</span> <span class="c">✓</span>\n<span class="k">decisao</span>: <span class="v">"APPROVE"</span>` }},
+
+{ phase:'FASE 1 — Roteamento Tier 1 (Parceiros)', pc:'#F59E0B',
+  search:'tier1', payment:null,
+  chat:null,
+  tech:{ from:'Go Core', to:'APIs Tier 1 (paralelo)', ret:false, badge:'TIER 1 LOOKUP', bc:'#F59E0B',
+    payload:`<span class="h">// Go dispara chamadas paralelas</span>\n<span class="g">// timeout agressivo: 300ms</span>\n<span class="k">target</span>: <span class="v">"/api/v1/mcp-lookup"</span>\n<span class="k">auth</span>: <span class="v">mTLS + HMAC-SHA256</span>\n<span class="k">parceiros</span>: <span class="v">["ERP-A","VTEX-B","Shop-C"]</span>\n<span class="k">method</span>: <span class="v">HTTP parallel goroutines</span>` }},
+
+{ phase:'FASE 1 — Roteamento Tier 2 (Hubs)', pc:'#8B5CF6',
+  search:'tier2', payment:null,
+  chat:null,
+  tech:{ from:'Go Core', to:'Hub Anymarket/Plugg.To', ret:false, badge:'TIER 2 EXPAND', bc:'#8B5CF6',
+    payload:`<span class="h">// Tier 2 — expansão assíncrona</span>\n<span class="g">// Redis como broker de filas</span>\n<span class="k">hubs</span>: <span class="v">["Anymarket","Plugg.To","Tray"]</span>\n<span class="k">queue</span>: <span class="v">redis.lpush("search_q", payload)</span>\n<span class="k">normalização</span>: <span class="v">JSON → schema padrão MCP</span>` }},
+
+{ phase:'FASE 1 — Ranking Ponderado', pc:'#10B981',
+  search:'ranking', payment:null,
+  chat:null,
+  tech:{ from:'Go Core', to:'MCP TypeScript', ret:true, badge:'RANKING SCORE', bc:'#10B981',
+    payload:`<span class="h">// Algoritmo de ranking Go Core</span>\n<span class="k">score_A</span>: <span class="v">0.92</span> <span class="c">// Tier1 + preço + rep</span>\n<span class="k">score_B</span>: <span class="v">0.74</span> <span class="c">// Tier2 + entrega ok</span>\n<span class="k">score_C</span>: <span class="v">0.61</span> <span class="c">// Tier2 + frete alto</span>\n<span class="g">// Tier1 recebe peso extra (take rate)</span>` }},
+
+{ phase:'FASE 1 — Resultado da Busca', pc:'#10B981',
+  search:'done', payment:null,
+  chat:{ type:'agent', text:'Encontrei 3 opções para o tênis Nike Air Max 42:\n\n⭐ Melhor opção: Netshoes — R$ 449,00\n✓ Parceiro Tier 1 · Tamanho 42 · Frete grátis\n\n2. Centauro — R$ 459,00 (+ frete R$ 12,90)\n3. Dafiti — R$ 469,90 (entrega 3-5 dias)\n\nRecomendo a Netshoes. Quer que eu finalize?' },
+  tech:{ from:'Plataforma de IA', to:'Usuário', ret:true, badge:'RESULTS READY', bc:'#10B981',
+    payload:`<span class="h">// LLM apresenta resultado ranqueado</span>\n<span class="k">opcao_1</span>: <span class="v">Tier1 · R$449,00 · score:0.92</span>\n<span class="k">opcao_2</span>: <span class="v">Tier2 · R$459,00 · score:0.74</span>\n<span class="k">opcao_3</span>: <span class="v">Tier2 · R$469,90 · score:0.61</span>\n<span class="c">// Apresentação natural — sem expor scores</span>` }},
+
+// ═══ FASE 2 — CONFIRMAÇÃO + MANDATE ═══════════════════════════
+{ phase:'FASE 2 — Confirmação do Produto', pc:'#60A5FA',
+  search:null, payment:'mcp',
+  chat:{ type:'confirm-product', product:'Nike Air Max 42 Branco', price:'R$ 449,00', sku:'Tamanho 42 · Netshoes · Frete grátis', emoji:'⭐' },
+  tech:{ from:'Plataforma de IA', to:'Usuário', ret:true, badge:'CONFIRM NEEDED', bc:'#60A5FA',
+    payload:`<span class="h">// Aguardando confirmação explícita</span>\n<span class="k">produto</span>: <span class="v">"Nike Air Max 42 Branco"</span>\n<span class="k">valor</span>: <span class="v">449.00</span>\n<span class="k">fornecedor</span>: <span class="v">Tier 1 (parceiro)</span>\n<span class="c">// AP2: usuário DEVE confirmar\n// antes do Cart Mandate</span>` }},
+
+{ phase:'FASE 2 — Intent Mandate AP2', pc:'#60A5FA',
+  search:null, payment:'ap2',
+  chat:{ type:'user', text:'Pode comprar! 👟' },
+  tech:{ from:'Plataforma de IA', to:'MCP Layer', ret:false, badge:'AP2 MANDATE', bc:'#60A5FA',
+    payload:`<span class="h">// Intent Mandate IM-BR-7789</span>\n<span class="k">scope</span>: <span class="v">"tênis Nike AM42 · R$449,00"</span>\n<span class="k">mcc_allow</span>: <span class="v">"5661"</span>\n<span class="k">agent_id</span>: <span class="v">"mcp-br-agent-v1"</span>\n<span class="k">ttl</span>: <span class="v">600s</span>\n<span class="k">formato</span>: <span class="v">SD-JWT VC assinado</span>` }},
+
+{ phase:'FASE 2 — Seleção de Pagamento', pc:'#A855F7',
+  search:null, payment:'mcp',
+  chat:{ type:'pay-method-selector' },
+  tech:{ from:'MCP Layer', to:'Plataforma de IA', ret:true, badge:'PAYMENT METHOD', bc:'#A855F7',
+    payload:`<span class="h">// Aguardando seleção do usuário</span>\n<span class="k">opcoes</span>: [\n  <span class="v">"cartao_credito"</span> <span class="c">// Agentic Token</span>,\n  <span class="v">"pix_dinamico"</span> <span class="c">// ITP/Banco real</span>\n]\n<span class="c">// Rails completamente diferentes</span>` }},
+
+// ═══ FASE 3A — CARTÃO ══════════════════════════════════════════
+{ phase:'FASE 3A — Checkout via Cartão', pc:'#FF375F', payMethod:'card',
+  search:null, payment:'gw',
+  chat:{ type:'processing', payMethod:'card', steps:[
+    { icon:'🛒', text:'Criando checkout BCP...', state:'active' },
+    { icon:'💳', text:'Gerando token SPT...', state:'wait' },
+    { icon:'🌐', text:'Autorizando na rede...', state:'wait' },
+    { icon:'🏦', text:'Aprovação do emissor...', state:'wait' },
+  ]},
+  tech:{ from:'MCP Layer', to:'Adquirente/Gateway', ret:false, badge:'SPT + ISO 8583', bc:'#FF375F',
+    payload:`<span class="h">// SharedPaymentToken + ISO 8583</span>\n<span class="k">spt</span>: <span class="v">"spt_live_abc789"</span>\n<span class="k">DE48/SE92</span>: <span class="v">"AGENTIC|mcp-br-v1"</span>\n<span class="k">DE48/SE99</span>: <span class="v">sha256:CM-BR-4421</span>` }},
+
+{ phase:'FASE 3A — Aprovação RC:00', pc:'#FF375F', payMethod:'card',
+  search:null, payment:'emit',
+  chat:{ type:'processing', payMethod:'card', steps:[
+    { icon:'🛒', text:'BCP checkout ✓', state:'done' },
+    { icon:'💳', text:'SPT emitido ✓', state:'done' },
+    { icon:'🌐', text:'Bandeira validou ✓', state:'done' },
+    { icon:'🏦', text:'Emissor aprovando...', state:'active' },
+  ]},
+  tech:{ from:'Emissor (Banco)', to:'Bandeira de Cartão', ret:true, badge:'RC:00 APROVADO', bc:'#30D158',
+    payload:`<span class="h">// Emissor — aprovado</span>\n<span class="k">response_code</span>: <span class="v">"00"</span>\n<span class="k">auth_code</span>: <span class="v">"AUTH-559821"</span>\n<span class="k">fraud_score</span>: <span class="v">12</span> <span class="c">// baixo ✓</span>` }},
+
+{ phase:'FASE 3A — Settlement Cartão (T+1)', pc:'#30D158', payMethod:'card',
+  search:null, payment:'mcp',
+  chat:{ type:'receipt-card', product:'Nike Air Max 42 Branco', price:'R$ 449,00', shipping:'R$ 15,00', total:'R$ 464,00', card:'Mastercard ·4321', order:'#BR-999', eta:'Até 23 de junho' },
+  tech:{ from:'MCP Layer', to:'Plataforma de IA', ret:true, badge:'CARD COMPLETE', bc:'#30D158',
+    payload:`<span class="h">// Cartão concluído — T+1</span>\n<span class="k">txn_id</span>: <span class="v">"TXN-BR-99211"</span>\n<span class="k">settlement</span>: <span class="v">"T+1 (24-48h)"</span>\n<span class="k">status</span>: <span class="v">"PAID"</span>` }},
+
+{ phase:'FASE 3A — Settlement Cartão (T+1)', pc:'#30D158', payMethod:'card',
+  search:null, payment:'mcp',
+  chat:{ type:'agent', text:'✅ Tênis comprado!\n\nNike Air Max 42 Branco · R$ 464,00 · Mastercard ·4321\nPedido #BR-999 · Chega até 23 de junho 🎉' },
+  tech:{ from:'Plataforma de IA', to:'Usuário', ret:true, badge:'END-TO-END ✓', bc:'#30D158',
+    payload:`<span class="h">// Jornada cartão concluída</span>\n<span class="k">settlement</span>: <span class="v">T+1</span>\n<span class="k">acesso</span>: <span class="v">imediato</span>\n<span class="k">mandate_audit</span>: <span class="v">IM-BR-7789 ✓</span>` }},
+
+// ═══ FASE 3B — PIX REAL ════════════════════════════════════════
+// Etapa 1: Guardrails + disparo ITP
+{ phase:'FASE 3B — Etapa 1: Go Core + Guardrails', pc:'#06B6D4', payMethod:'pix',
+  search:null, payment:'go',
+  chat:{ type:'processing', payMethod:'pix', steps:[
+    { icon:'⚙️', text:'Go Core valida regras (Zero-Trust)...', state:'active' },
+    { icon:'🏛️', text:'Gerando PIX Dinâmico via ITP...', state:'wait' },
+    { icon:'📱', text:'QR Code + Copia e Cola prontos...', state:'wait' },
+    { icon:'🔔', text:'Aguardando webhook de confirmação...', state:'wait' },
+    { icon:'⚡', text:'WebSocket: agente retoma...', state:'wait' },
+  ]},
+  tech:{ from:'MCP TypeScript', to:'Go Core', ret:false, badge:'GUARDRAILS OK', bc:'#00ADD8',
+    payload:`<span class="h">// Go Core — Zero-Trust PIX</span>\n<span class="g">// Validações determinísticas:</span>\n<span class="k">valor</span>: <span class="v">449.00 < limite 500.00</span> <span class="c">✓</span>\n<span class="k">mandato_ativo</span>: <span class="v">true</span> <span class="c">✓</span>\n<span class="k">fornecedor_ok</span>: <span class="v">true</span> <span class="c">✓</span>\n<span class="k">decisao</span>: <span class="v">"APPROVED → disparar ITP"</span>` }},
+
+// Etapa 2: ITP/Banco gera PIX Dinâmico
+{ phase:'FASE 3B — Etapa 2: PIX Dinâmico via ITP', pc:'#059669', payMethod:'pix',
+  search:null, payment:'itp',
+  chat:{ type:'processing', payMethod:'pix', steps:[
+    { icon:'⚙️', text:'Go Core validou ✓', state:'done' },
+    { icon:'🏛️', text:'Gerando PIX Dinâmico via ITP...', state:'active' },
+    { icon:'📱', text:'QR Code + Copia e Cola prontos...', state:'wait' },
+    { icon:'🔔', text:'Aguardando webhook de confirmação...', state:'wait' },
+    { icon:'⚡', text:'WebSocket: agente retoma...', state:'wait' },
+  ]},
+  tech:{ from:'Go Core', to:'ITP/Banco (Celcoin)', ret:false, badge:'PIX DINÂMICO', bc:'#059669',
+    payload:`<span class="h">// Go Core → Celcoin/Matera API</span>\nPOST <span class="v">/api/v2/pixDinamico</span>\n{\n  <span class="k">valor</span>: <span class="v">449.00</span>,\n  <span class="k">expiracao</span>: <span class="v">3600</span> <span class="c">// 1 hora</span>,\n  <span class="k">chave_pix</span>: <span class="v">"empresa@servicox.com.br"</span>,\n  <span class="k">id_correlacao</span>: <span class="v">"TXN-PIX-9901"</span>\n}` }},
+
+// Etapa 3: QR Code apresentado ao usuário
+{ phase:'FASE 3B — Etapa 3: QR Code + Copia e Cola', pc:'#06B6D4', payMethod:'pix',
+  search:null, payment:'itp',
+  chat:{ type:'pix-qr', valor:'R$ 449,00', descricao:'Nike Air Max 42 Branco · 1 mês', expira:'60 minutos' },
+  tech:{ from:'ITP/Banco (Celcoin)', to:'Go Core', ret:true, badge:'PAYLOAD QR', bc:'#06B6D4',
+    payload:`<span class="h">// ITP retorna payload PIX</span>\n<span class="k">copia_cola</span>: <span class="v">"00020126580014br.gov.bcb.pix..."</span>\n<span class="k">qr_base64</span>: <span class="v">"iVBORw0KGgoAAAA..."</span>\n<span class="k">txid</span>: <span class="v">"TXN-PIX-9901"</span>\n<span class="k">status</span>: <span class="v">"ACTIVE"</span>\n<span class="c">// IA apresenta em linguagem natural</span>` }},
+
+// Etapa 4: Usuário paga → Webhook BCB → Redis
+{ phase:'FASE 3B — Etapa 4: Webhook + Redis', pc:'#F472B6', payMethod:'pix',
+  search:null, payment:'wb',
+  chat:{ type:'processing', payMethod:'pix', steps:[
+    { icon:'⚙️', text:'Go Core validou ✓', state:'done' },
+    { icon:'🏛️', text:'PIX Dinâmico gerado ✓', state:'done' },
+    { icon:'📱', text:'QR apresentado ao usuário ✓', state:'done' },
+    { icon:'🔔', text:'BCB liquidou · Webhook recebido...', state:'active' },
+    { icon:'⚡', text:'WebSocket: agente retoma...', state:'wait' },
+  ]},
+  tech:{ from:'Banco Central (BCB)', to:'Go Core (Webhook)', ret:false, badge:'WEBHOOK BCB', bc:'#F472B6',
+    payload:`<span class="h">// Webhook do ITP → Go Core</span>\n<span class="g">// Go valida assinatura HMAC-SHA256</span>\n<span class="k">evento</span>: <span class="v">"PAGAMENTO_RECEBIDO"</span>\n<span class="k">txid</span>: <span class="v">"TXN-PIX-9901"</span>\n<span class="k">valor</span>: <span class="v">449.00</span>\n<span class="k">horario</span>: <span class="v">"~2s após pagamento"</span>\n<span class="g">// Go: UPDATE status="PAID" (PostgreSQL)\n// Go: DEL cache (Redis)</span>` }},
+
+// Etapa 5: WebSocket → Agente retoma
+{ phase:'FASE 3B — Etapa 5: Agente Retoma (WebSocket)', pc:'#30D158', payMethod:'pix',
+  search:null, payment:'mcp',
+  chat:{ type:'pix-confirmed-ws', valor:'R$ 449,00', protocolo:'#PIX-9901', produto:'Nike Air Max 42 Branco' },
+  tech:{ from:'Go Core', to:'MCP TypeScript', ret:true, badge:'WEBSOCKET EVENT', bc:'#30D158',
+    payload:`<span class="h">// WebSocket push → MCP TypeScript</span>\n<span class="k">evento</span>: <span class="v">"payment.confirmed"</span>\n<span class="k">txid</span>: <span class="v">"TXN-PIX-9901"</span>\n<span class="k">status</span>: <span class="v">"PAID"</span>\n<span class="c">// MCP TypeScript notifica o LLM\n// LLM fecha conversa com contexto</span>\n<span class="k">liquidacao</span>: <span class="v">T+0 (~2s BCB)</span>` }},
+
+{ phase:'FASE 3B — PIX Confirmado', pc:'#30D158', payMethod:'pix',
+  search:null, payment:'mcp',
+  chat:{ type:'agent', text:'✅ Pagamento confirmado em tempo real!\n\nNike Air Max 42 Branco · R$ 449,00 · PIX\nPedido #BR-1001 · Chega até 23 de junho 🚀\n\nBanco Central liquidou em ~2s. Frete grátis no PIX — economizou R$ 15 vs cartão!' },
+  tech:{ from:'Plataforma de IA', to:'Usuário', ret:true, badge:'PIX END-TO-END ✓', bc:'#30D158',
+    payload:`<span class="h">// PIX real — resumo técnico</span>\n<span class="k">go_guardrails</span>: <span class="v">✓ Zero-Trust</span>\n<span class="k">itp_parceiro</span>: <span class="v">Celcoin/Matera</span>\n<span class="k">liquidacao_bcb</span>: <span class="v">T+0 ~2s</span>\n<span class="k">webhook_hmac</span>: <span class="v">✓ validado</span>\n<span class="k">redis_cache</span>: <span class="v">✓ limpo</span>\n<span class="k">postgres</span>: <span class="v">status=PAID</span>` }},
+
+// ═══ PERGUNTA — nova compra? ══════════════════════════════════
+{ phase:'Jornada concluída — próximo passo?', pc:'#30D158',
+  search:null, payment:'mcp',
+  chat:{ type:'nova-compra' },
+  tech:{ from:'Plataforma de IA', to:'Usuário', ret:true, badge:'NOVA COMPRA', bc:'#30D158' }},
+
+// ═══ FASE 4 — CAMINHO NÃO FELIZ ═══════════════════════════════
+{ phase:'⚠ CAMINHO NÃO FELIZ — Incompatibilidade de Mandate', pc:'#EF4444',
+  search:null, payment:'mcp',
+  chat:{ type:'section-divider', variant:'error', text:'Caminho Não Feliz — Violação de Mandate' },
+  tech:{ from:'MCP Layer', to:'MCP Layer', ret:false, badge:'UNHAPPY PATH', bc:'#EF4444',
+    payload:'' }},
+
+{ phase:'⚠ CAMINHO NÃO FELIZ — Incompatibilidade de Mandate', pc:'#EF4444',
+  search:null, payment:'mcp',
+  chat:{ type:'user', text:'Quero comprar um relógio para presente. Pode finalizar com o mesmo pagamento?' },
+  tech:{ from:'Plataforma de IA', to:'Go Core', ret:false, badge:'VALIDAÇÃO MANDATE', bc:'#60A5FA',
+    payload:'' }},
+
+{ phase:'⚠ CAMINHO NÃO FELIZ — Incompatibilidade de Mandate', pc:'#EF4444',
+  search:null, payment:'mcp',
+  chat:{ type:'agent-alert', text:'Encontrei uma ótima opção! 👀\n\nRolex Submariner 41mm · R$ 1.200,00\nDisponível para entrega imediata.\n\nPosso usar o mesmo Mandate para finalizar?' },
+  tech:{ from:'Plataforma de IA', to:'Go Core', ret:false, badge:'SCOPE CHECK', bc:'#F59E0B',
+    payload:'' }},
+
+{ phase:'⚠ CAMINHO NÃO FELIZ — Incompatibilidade de Mandate', pc:'#EF4444',
+  search:null, payment:'mcp',
+  chat:null,
+  tech:{ from:'Go Core', to:'MCP Layer', ret:true, badge:'MANDATE VIOLATION', bc:'#EF4444',
+    payload:'' }},
+
+{ phase:'⚠ CAMINHO NÃO FELIZ — Incompatibilidade de Mandate', pc:'#EF4444',
+  search:null, payment:'mcp',
+  chat:{ type:'error-bbl', title:'Mandate incompatível — item bloqueado', body:'O Mandate ativo foi criado para "tênis Nike Air Max 42" (MCC 5661 — calçados). O relógio pertence à categoria joalheria (MCC 5944). O Go Core bloqueou antes de qualquer débito.' },
+  tech:{ from:'Go Core', to:'Plataforma de IA', ret:true, badge:'GUARDRAIL BLOCK', bc:'#EF4444',
+    payload:'' }},
+
+{ phase:'⚠ CAMINHO NÃO FELIZ — Incompatibilidade de Mandate', pc:'#EF4444',
+  search:null, payment:'mcp',
+  chat:{ type:'agent', text:'⚠️ Não consigo processar esse pagamento.\n\nSeu Mandate atual está vinculado à compra de tênis (categoria calçados). Um relógio é uma categoria diferente — o Go Core detectou a incompatibilidade e bloqueou antes do banco ser acionado.\n\nSe quiser comprar o relógio, precisamos criar um novo Mandate específico para essa categoria. Deseja prosseguir?' },
+  tech:{ from:'Plataforma de IA', to:'Usuário', ret:true, badge:'AGENT INFORMS', bc:'#F59E0B',
+    payload:'' }},
+
+]; } // buildSteps
+
+// ── HELPERS ────────────────────────────────────────────────────
+const COLORS = {
+  'Plataforma de IA':'#30D158','MCP Layer':'#FFD60A','MCP TypeScript':'#3178C6',
+  'Go Core':'#00ADD8','Adquirente/Gateway':'#FF375F','Bandeira de Cartão':'#FBBF24',
+  'Tokenizadora (MDES)':'#BF5AF2','Emissor (Banco)':'#636366',
+  'ITP/Banco (Celcoin)':'#059669','Banco Central (BCB)':'#06B6D4',
+  'Go Core (Webhook)':'#F472B6','APIs Tier 1 (paralelo)':'#F59E0B',
+  'Hub Anymarket/Plugg.To':'#8B5CF6','Usuário':'#0A84FF',
+};
+const col = n => COLORS[n]||'#64748B';
+
+function nt(){const d=new Date();return `${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`;}
+
+// ── SEARCH ENGINE ANIMATIONS ───────────────────────────────────
+function resetSearch(){
+  ['llm','go','ranking'].forEach(id=>{
+    const el=document.getElementById('se-'+id);
+    if(el){el.classList.remove('active','done');}
+    const ss=document.getElementById('ss-'+id);
+    if(ss){ss.style.background='#111827';ss.style.color='#334155';ss.textContent='idle';}
+  });
+  ['tier1','tier2'].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el)el.classList.remove('active');
+  });
+  document.querySelectorAll('.tier-item').forEach(el=>el.classList.remove('hit'));
+}
+
+function activateSearch(type){
+  resetSearch();
+  if(type==='llm'){
+    activateSE('llm','#3178C6','extraindo intent...');
+  } else if(type==='go'){
+    markSEDone('llm');
+    activateSE('go','#00ADD8','guardrails ok');
+  } else if(type==='tier1'){
+    markSEDone('go');
+    activateSETier('tier1');
+  } else if(type==='tier2'){
+    activateSETier('tier2');
+  } else if(type==='ranking'){
+    markSETierDone('tier1'); markSETierDone('tier2');
+    activateSE('ranking','#10B981','calculando...');
+  } else if(type==='done'){
+    markSEDone('ranking');
+    // Highlight tier1 items as winners
+    document.querySelectorAll('#tier1-items .tier-item').forEach(el=>el.classList.add('hit'));
+  }
+}
+
+function activateSE(id, color, status){
+  const el=document.getElementById('se-'+id);
+  if(el){el.classList.add('active'); el.style.color=color;}
+  const ss=document.getElementById('ss-'+id);
+  if(ss){ss.style.background=color+'18';ss.style.color=color;ss.textContent=status;}
+}
+
+function markSEDone(id){
+  const el=document.getElementById('se-'+id);
+  if(el){el.classList.remove('active');el.classList.add('done');}
+  const ss=document.getElementById('ss-'+id);
+  if(ss){ss.style.background='rgba(48,209,88,.12)';ss.style.color='#30D158';ss.textContent='ok ✓';}
+}
+
+function activateSETier(tierId){
+  const el=document.getElementById(tierId);
+  if(el){el.classList.add('active');el.style.border='1px solid '+( tierId==='tier1'?'#F59E0B':'#8B5CF6');}
+  // animate items
+  const items = document.querySelectorAll('#'+tierId+' .tier-item');
+  items.forEach((item,i)=>setTimeout(()=>item.classList.add('hit'), i*120));
+}
+
+function markSETierDone(tierId){
+  const el=document.getElementById(tierId);
+  if(el)el.style.border='1px solid #334155';
+}
+
+// ── PAYMENT LAYER ANIMATIONS ───────────────────────────────────
+function updateLayer(id, status, color){
+  document.querySelectorAll('.layer').forEach(l=>{
+    l.classList.remove('active');
+    if(!l.classList.contains('done')&&!l.classList.contains('error-state')){
+      const s=l.querySelector('.layer-status');
+      if(s){s.style.background='#111827';s.style.color='#334155';s.textContent='idle';}
+    }
+  });
+  if(!id)return;
+  const layer=document.getElementById('layer-'+id);
+  if(!layer)return;
+  layer.classList.add('active');
+  const s=document.getElementById('s-'+id);
+  if(s){s.style.background=(color||'#FFD60A')+'18';s.style.color=color||'#FFD60A';s.textContent=status||'ativo';}
+
+  // Branch highlight
+  const cardIds=['gw','mc','emit'];
+  const pixIds=['go','itp','wb'];
+  const bCard=document.getElementById('branch-card');
+  const bPix=document.getElementById('branch-pix');
+  if(cardIds.includes(id)){
+    bCard?.classList.remove('dim');bCard?.classList.add('active-card');
+    bPix?.classList.add('dim');bPix?.classList.remove('active-pix');
+  } else if(pixIds.includes(id)){
+    bPix?.classList.remove('dim');bPix?.classList.add('active-pix');
+    bCard?.classList.add('dim');bCard?.classList.remove('active-card');
+  } else {
+    bCard?.classList.remove('dim','active-card');
+    bPix?.classList.remove('dim','active-pix');
+  }
+}
+
+function markDone(id){
+  const l=document.getElementById('layer-'+id);if(!l)return;
+  l.classList.add('done');
+  const s=document.getElementById('s-'+id);
+  if(s){s.style.background='rgba(48,209,88,.12)';s.style.color='#30D158';s.textContent='ok ✓';}
+}
+
+function setError(id){
+  const l=document.getElementById('layer-'+id);if(!l)return;
+  l.classList.add('error-state');
+  const s=document.getElementById('s-'+id);
+  if(s){s.style.background='rgba(239,68,68,.15)';s.style.color='#EF4444';s.textContent='❌ BLOQUEADO';}
+}
+
+// ── FLOW MSG — mensagem simples: ator + ação ───────────────────
+const ACTION_LABELS = {
+  'ONBOARDING':    'solicitando cadastro do cartão ao usuário',
+  'CARD INPUT':    'recebendo dados do cartão via HTTPS seguro',
+  'TOKENIZAÇÃO':   'convertendo PAN em Agentic Token (MDES)',
+  'CARTÃO PRONTO': 'token provisionado — PAN nunca armazenado',
+  'INTENT CAPTURE':'extraindo intent da linguagem natural do usuário',
+  'GUARDRAILS':    'validando regras Zero-Trust (valor, mandato, fornecedor)',
+  'TIER 1 LOOKUP': 'disparando chamadas paralelas aos parceiros (300ms timeout)',
+  'TIER 2 EXPAND': 'expandindo busca nos hubs via Redis async queue',
+  'RANKING SCORE': 'calculando score ponderado (Tier Match + Reputação + Take Rate)',
+  'RESULTS READY': 'apresentando resultado ranqueado ao usuário',
+  'CONFIRM NEEDED':'aguardando confirmação explícita do produto',
+  'AP2 MANDATE':   'gerando Intent Mandate SD-JWT assinado',
+  'PAYMENT METHOD':'aguardando escolha do método de pagamento',
+  'SPT + ISO 8583':'emitindo token de pagamento e autorizando na rede',
+  'RC:00 APROVADO':'emissor aprovou — transação autorizada com sucesso',
+  'CARD COMPLETE': 'compra concluída — settlement T+1',
+  'END-TO-END ✓':  'jornada encerrada — agente fecha o contexto',
+  'GUARDRAILS OK': 'Go Core validou — aprovando início do fluxo PIX',
+  'PIX DINÂMICO':  'solicitando PIX Dinâmico ao ITP/Banco (Celcoin)',
+  'PAYLOAD QR':    'ITP retornou QR Code + Copia e Cola — apresentando ao usuário',
+  'WEBHOOK BCB':   'BCB liquidou — validando assinatura HMAC e atualizando PostgreSQL',
+  'WEBSOCKET EVENT':'status PAID enviado via WebSocket — agente retoma o contexto',
+  'PIX END-TO-END ✓':'jornada PIX encerrada — T+0 confirmado pelo Banco Central',
+  'UNHAPPY PATH':  'novo cenário — guardail irá interceptar antes do banco',
+  'NOVA COMPRA':   'aguardando decisão do usuário',
+  'VALIDAÇÃO':     'Go Core interceptando — verificando regras do mandato',
+  'GUARDRAIL BLOCK':'bloqueio aplicado — ITP/Banco não foi chamado',
+  'AGENT INFORMS': 'agente informando o usuário sobre o bloqueio de segurança',
+};
+
+function addFlowMsg(tech){
+  const flow=document.getElementById('message-flow');
+  const init=flow.querySelector('[style*="1A2235"]');
+  if(init)init.remove();
+
+  const bc=tech.bc||'#FFD60A';
+  const label = ACTION_LABELS[tech.badge] || tech.badge;
+
+  const msg=document.createElement('div');
+  msg.className='flow-msg';
+  msg.innerHTML=`
+    <div style="display:flex;align-items:center;gap:7px;margin-bottom:4px;">
+      <div class="flow-badge" style="color:${bc};border-color:${bc}44;background:${bc}12;flex-shrink:0;">${tech.badge}</div>
+    </div>
+    <div style="display:flex;align-items:baseline;gap:5px;flex-wrap:wrap;">
+      <span style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:${col(tech.from)};font-weight:600;">${tech.from}</span>
+      <span style="font-size:10px;color:#334155;">${tech.ret?'←':'→'}</span>
+      <span style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:${col(tech.to)};font-weight:600;">${tech.to}</span>
+    </div>
+    <div style="font-size:11px;color:#64748B;margin-top:3px;line-height:1.4;">${label}</div>`;
+
+  flow.appendChild(msg);
+  requestAnimationFrame(()=>{msg.classList.add('show');flow.scrollTop=flow.scrollHeight;});
+}
+
+function updatePhaseBadge(phase,color){
+  const b=document.getElementById('phase-badge');
+  if(b){b.textContent=phase;b.style.background=color+'18';b.style.color=color;b.style.border=`1px solid ${color}44`;}
+}
+
+// ── CHAT RENDERING ─────────────────────────────────────────────
+function renderChat(step){
+  const msg=step.chat;if(!msg)return null;
+  const container=document.getElementById('chat-messages');
+  const t=nt();const ag=A();
+  const avS=`background:linear-gradient(135deg,${ag.color}40,${ag.color}20);border:1px solid ${ag.color}44;`;
+  let el=document.createElement('div');
+
+  if(msg.type==='user'){
+    const inp=document.getElementById('chat-input');
+    inp.value=msg.text.split('\n')[0];setTimeout(()=>inp.value='',600);
+    el.innerHTML=`<div class="msg-row user-row"><div><div class="bubble bbl-user">${msg.text.replace(/\n/g,'<br>')}</div><div class="msg-time">${t}</div></div></div>`;
+
+  } else if(msg.type==='agent'||msg.type==='agent-alert'){
+    const bStyle=msg.type==='agent-alert'?'border:1.5px solid #F59E0B;background:#FFFBEB;':'';
+    el.innerHTML=`<div class="msg-row"><div class="msg-av" style="${avS}font-size:13px;">${ag.emoji}</div><div><div class="bubble bbl-agent" style="${bStyle}">${msg.text.replace(/\n/g,'<br>')}</div><div class="msg-time">${t}</div></div></div>`;
+
+  } else if(msg.type==='card-input'){
+    el.innerHTML=`<div class="msg-row"><div class="msg-av" style="${avS}font-size:13px;">${ag.emoji}</div>
+      <div><div class="card-ui">
+        <div class="card-ui-hdr">💳 ADICIONAR CARTÃO</div>
+        <div class="card-ui-body">
+          <div class="card-field mono">5432 •••• •••• 4321</div>
+          <div class="card-row"><div class="card-field half mono">12/28</div><div class="card-field small mono">•••</div></div>
+          <div class="card-field">LEE M. CARDHOLDER</div>
+          <button id="btn-add-card" onclick="submitCard()" class="btn-primary pulse" style="background:var(--c-user);">Adicionar com segurança 🔒</button>
+        </div>
+      </div><div class="msg-time">${t}</div></div></div>`;
+
+  } else if(msg.type==='card-confirmed'){
+    el.innerHTML=`<div class="msg-row"><div class="msg-av" style="${avS}font-size:13px;">${ag.emoji}</div>
+      <div><div style="background:linear-gradient(135deg,#E8F5E9,#F0FFF0);border:1.5px solid #4CAF50;border-radius:12px;padding:12px 14px;max-width:265px;">
+        <div style="font-size:12px;font-weight:700;color:#1B5E20;margin-bottom:6px;">✅ Cartão cadastrado com segurança!</div>
+        <div style="font-size:11px;color:#2E7D32;display:flex;flex-direction:column;gap:3px;">
+          <span>💳 ${msg.brand} ·${msg.last4}</span>
+          <span>🔐 Apenas token armazenado (Agentic Token)</span>
+          <span>⚡ Limite: ${msg.limit}</span>
+          <div style="margin-top:5px;padding-top:6px;border-top:1px solid #C8E6C9;font-weight:600;">Pronto para compras! 🛒</div>
+        </div>
+      </div><div class="msg-time">${t}</div></div></div>`;
+
+  } else if(msg.type==='confirm-product'){
+    el.innerHTML=`<div class="msg-row"><div class="msg-av" style="${avS}font-size:13px;">${ag.emoji}</div>
+      <div>
+        <div style="font-size:12px;color:var(--txt-mid);margin-bottom:5px;">⭐ Melhor opção encontrada (Tier 1):</div>
+        <div class="confirm-card">
+          <div class="cc-hdr">PRODUTO SELECIONADO</div>
+          <div class="cc-body"><div class="cc-emoji">${msg.emoji||'📦'}</div>
+            <div><div class="cc-name">${msg.product}</div>
+              <div class="cc-price">${msg.price}</div>
+              <div class="cc-detail">${msg.sku}</div>
+            </div>
+          </div>
+          <div class="cc-actions">
+            <button class="btn-cancel">Cancelar</button>
+            <button class="btn-primary" id="btn-confirm-product" onclick="confirmProduct()" style="flex:2;background:var(--c-user);">Confirmar ✓</button>
+          </div>
+        </div>
+        <div class="msg-time">${t}</div>
+      </div></div>`;
+
+  } else if(msg.type==='pay-method-selector'){
+    el.innerHTML=`<div class="msg-row"><div class="msg-av" style="${avS}font-size:13px;">${ag.emoji}</div>
+      <div>
+        <div style="font-size:12px;color:var(--txt-mid);margin-bottom:5px;">Como você quer pagar?</div>
+        <div class="pmc">
+          <div class="pmc-hdr">💰 ESCOLHA O MÉTODO DE PAGAMENTO</div>
+          <div class="pmc-opts">
+            <button class="pmc-opt" id="pmc-card" onclick="selectPayMethod('card')">
+              <div class="pmc-icon">💳</div>
+              <div style="text-align:left;">
+                <div class="pmc-title">Cartão de Crédito</div>
+                <div class="pmc-sub">Mastercard ·4321 · Agentic Token</div>
+                <div><span class="pmc-badge badge-card">T+1 · R$ 464,00 (+ frete)</span></div>
+              </div>
+            </button>
+            <button class="pmc-opt" id="pmc-pix" onclick="selectPayMethod('pix')">
+              <div class="pmc-icon">⚡</div>
+              <div style="text-align:left;">
+                <div class="pmc-title">PIX</div>
+                <div class="pmc-sub">Via ITP/Banco · QR Code · Instantâneo</div>
+                <div><span class="pmc-badge badge-pix">T+0 ~2s · R$ 449,00 · Frete grátis</span></div>
+              </div>
+            </button>
+          </div>
+        </div>
+        <div class="msg-time">${t}</div>
+      </div></div>`;
+
+  } else if(msg.type==='processing'){
+    const isCard=msg.payMethod==='card';
+    const bg=isCard?'#E3F2FD':'#E0F7FA';
+    const tc=isCard?'#0D47A1':'#0E7490';
+    const bc=isCard?'#BBDEFB':'#B2EBF2';
+    const title=isCard?'Processando via Cartão...':'⚡ Processando via PIX real...';
+    const stepsHtml=msg.steps.map(s=>`
+      <div class="prog-step ${s.state}" style="${s.state==='active'?(isCard?'color:var(--c-user)':'color:var(--c-pix)'):''}">
+        <div class="prog-icon">${s.icon}</div><span>${s.text}</span>
+      </div>`).join('');
+    const elId=isCard?'proc-card':'proc-pix';
+    const existing=document.getElementById(elId);
+    if(existing){
+      existing.querySelector('.prog-steps').innerHTML=stepsHtml;
+      return existing;
+    }
+    el.id=elId;
+    el.innerHTML=`<div class="msg-row"><div class="msg-av" style="${avS}font-size:13px;">${ag.emoji}</div>
+      <div><div class="proc-bbl" style="background:${bg};border:1px solid ${bc};color:${tc};">
+        <div style="font-size:11px;font-weight:600;margin-bottom:7px;">${title}</div>
+        <div class="prog-steps">${stepsHtml}</div>
+      </div></div></div>`;
+
+  } else if(msg.type==='pix-qr'){
+    // Remove processing card
+    const proc=document.getElementById('proc-pix');if(proc)proc.remove();
+    // QR Code fictício com padrão visual realista — matriz 21×21
+    // Finder patterns nos 3 cantos + timing patterns + dados
+    const QR = [
+      [1,1,1,1,1,1,1,0,0,1,0,1,0,0,1,1,1,1,1,1,1],
+      [1,0,0,0,0,0,1,0,1,0,1,0,1,0,1,0,0,0,0,0,1],
+      [1,0,1,1,1,0,1,0,0,1,0,1,0,0,1,0,1,1,1,0,1],
+      [1,0,1,1,1,0,1,0,1,1,1,0,0,0,1,0,1,1,1,0,1],
+      [1,0,1,1,1,0,1,0,0,0,1,1,0,0,1,0,1,1,1,0,1],
+      [1,0,0,0,0,0,1,0,1,0,0,1,1,0,1,0,0,0,0,0,1],
+      [1,1,1,1,1,1,1,0,1,0,1,0,1,0,1,1,1,1,1,1,1],
+      [0,0,0,0,0,0,0,0,1,1,0,1,0,0,0,0,0,0,0,0,0],
+      [1,0,1,1,0,1,1,1,0,1,1,0,1,1,0,1,0,1,1,0,1],
+      [0,1,1,0,1,0,0,0,1,0,0,1,1,0,1,0,1,1,0,1,0],
+      [1,0,0,1,0,1,1,0,1,1,0,1,0,0,1,0,0,1,1,0,1],
+      [0,1,0,0,1,0,0,1,0,0,1,1,1,0,0,1,0,0,1,1,0],
+      [1,1,0,1,1,0,1,0,1,0,0,0,1,1,0,0,1,0,1,0,1],
+      [0,0,0,0,0,0,0,0,1,1,0,1,0,1,1,0,0,0,0,1,0],
+      [1,1,1,1,1,1,1,0,0,0,1,0,1,0,1,0,1,1,0,0,1],
+      [1,0,0,0,0,0,1,0,1,0,0,1,0,1,0,1,0,0,1,0,0],
+      [1,0,1,1,1,0,1,0,0,1,1,0,1,0,1,0,1,1,0,1,1],
+      [1,0,1,1,1,0,1,0,1,0,0,1,0,1,0,1,0,0,1,0,1],
+      [1,0,1,1,1,0,1,0,0,1,1,0,1,0,1,0,1,0,0,1,0],
+      [1,0,0,0,0,0,1,0,1,1,0,1,0,1,0,1,0,1,1,0,1],
+      [1,1,1,1,1,1,1,0,0,0,1,0,1,0,1,1,0,0,1,1,0],
+    ];
+    const cellSize = Math.floor(110/21);
+    const qrHtml = QR.map(row =>
+      row.map(v => `<div style="width:${cellSize}px;height:${cellSize}px;background:${v?'#1C1C1E':'#fff'};display:inline-block;"></div>`).join('')
+    ).join('<br style="line-height:0;font-size:0;">');
+
+    el.innerHTML=`<div class="msg-row"><div class="msg-av" style="${avS}font-size:13px;">${ag.emoji}</div>
+      <div>
+        <div class="pix-bubble">
+          <div class="pix-bbl-hdr">⚡ PIX gerado — aguardando pagamento</div>
+          <div class="pix-bbl-body">
+            <div style="font-size:12px;color:var(--txt-mid);">Escaneie o QR Code ou use o Copia e Cola:</div>
+            <div style="background:#fff;border-radius:8px;border:1px solid var(--border-light);padding:8px;display:inline-block;line-height:0;font-size:0;">${qrHtml}</div>
+            <div style="font-size:11px;color:var(--txt-mid);font-weight:600;">Copia e Cola:</div>
+            <div class="copia-cola-box">00020126520014br.gov.bcb.pix0129pagamentos@netshoes.com.br52040000530398654064490053039865802BR5916Netshoes Ltda6009SAO PAULO62290525NIKE-AM42-TM42-TXN99016304F3A8</div>
+            <div style="display:flex;align-items:center;gap:8px;margin-top:2px;">
+              <div style="font-size:12px;font-weight:700;color:var(--txt-dark);">${msg.valor}</div>
+              <div style="flex:1;font-size:10px;color:var(--txt-light);">${msg.descricao}</div>
+            </div>
+            <div class="waiting-indicator">
+              <div class="wi-dot"></div>
+              Aguardando confirmação do seu banco... (~2s após pagar)
+            </div>
+          </div>
+        </div>
+        <div class="msg-time">${t}</div>
+      </div></div>`;
+
+  } else if(msg.type==='pix-confirmed-ws'){
+    const proc=document.getElementById('proc-pix');if(proc)proc.remove();
+    el.innerHTML=`<div class="msg-row"><div class="msg-av" style="background:rgba(6,182,212,.2);border:1px solid rgba(6,182,212,.4);font-size:13px;">⚡</div>
+      <div><div style="background:linear-gradient(135deg,#E0F7FA,#E8FFFD);border:1.5px solid #06B6D4;border-radius:12px;padding:12px 14px;max-width:280px;">
+        <div style="font-size:12px;font-weight:700;color:#0E7490;margin-bottom:7px;">✅ PIX confirmado via WebSocket!</div>
+        <div style="font-size:11px;color:#0891B2;display:flex;flex-direction:column;gap:3px;">
+          <span>💰 ${msg.valor} — ${msg.produto}</span>
+          <span>🔔 Webhook recebido + validado (HMAC)</span>
+          <span>🗄️ PostgreSQL: status=PAID · Redis: limpo</span>
+          <span>⚡ Liquidação BCB: T+0 ~2 segundos</span>
+          <span>🔗 Protocolo: ${msg.protocolo}</span>
+        </div>
+      </div><div class="msg-time">${t}</div></div></div>`;
+
+  } else if(msg.type==='receipt-card'){
+    const proc=document.getElementById('proc-card');if(proc)proc.remove();
+    el.innerHTML=`<div class="msg-row"><div class="msg-av" style="${avS}font-size:13px;">${ag.emoji}</div>
+      <div><div class="receipt-card" style="border:1.5px solid #4CAF50;">
+        <div class="receipt-hdr" style="background:linear-gradient(135deg,#388E3C,#2E7D32);">✅ Assinatura Confirmada!</div>
+        <div style="padding:11px 14px;">
+          <div class="receipt-row"><span>${msg.product}</span><strong>${msg.price}</strong></div>
+          <div class="receipt-row"><span>Taxa</span><strong>${msg.shipping}</strong></div>
+          <hr class="receipt-div">
+          <div class="receipt-row" style="font-size:13px;font-weight:700;"><span>Total</span><strong>${msg.total}</strong></div>
+          <hr class="receipt-div">
+          <div class="receipt-row"><span>Cartão</span><strong>${msg.card}</strong></div>
+          <div class="receipt-row"><span>Protocolo</span><strong>${msg.order}</strong></div>
+          <div class="receipt-row"><span>Acesso</span><strong style="color:#059669;">${msg.eta}</strong></div>
+        </div>
+      </div><div class="msg-time">${t}</div></div></div>`;
+
+  } else if(msg.type==='error-bbl'){
+    el.innerHTML=`<div class="msg-row"><div class="msg-av" style="background:rgba(239,68,68,.2);border:1px solid rgba(239,68,68,.4);font-size:13px;">🚫</div>
+      <div><div class="error-bbl">
+        <div style="font-size:12px;font-weight:700;color:#B91C1C;margin-bottom:5px;">❌ ${msg.title}</div>
+        <div style="font-size:11px;color:#DC2626;line-height:1.5;">${msg.body}</div>
+      </div><div class="msg-time">${t}</div></div></div>`;
+
+  } else if(msg.type==='nova-compra'){
+    el.innerHTML=`<div class="msg-row"><div class="msg-av" style="${avS}font-size:13px;">${ag.emoji}</div>
+      <div>
+        <div class="bubble bbl-agent" style="padding:12px 14px;">
+          <div style="font-size:13px;font-weight:600;color:var(--txt-dark);margin-bottom:8px;">Deseja realizar uma nova compra? 🛒</div>
+          <div style="display:flex;gap:8px;margin-top:4px;">
+            <button onclick="confirmNovaCompra(true)" style="flex:1;padding:8px;border-radius:8px;border:none;background:var(--c-user);color:#fff;font-size:12px;font-weight:600;cursor:pointer;font-family:'Inter',sans-serif;">Sim, quero comprar</button>
+            <button onclick="confirmNovaCompra(false)" style="flex:1;padding:8px;border-radius:8px;border:1px solid var(--border-light);background:none;color:var(--txt-mid);font-size:12px;font-weight:500;cursor:pointer;font-family:'Inter',sans-serif;">Não, obrigado</button>
+          </div>
+        </div>
+        <div class="msg-time">${t}</div>
+      </div></div>`;
+
+  } else if(msg.type==='section-divider'){
+    const isErr=msg.variant==='error';
+    const clr=isErr?'#EF4444':'#06B6D4';
+    el.innerHTML=`
+      <div style="text-align:center;margin:12px 0 5px;display:flex;align-items:center;gap:9px;">
+        <div style="flex:1;height:1px;background:linear-gradient(90deg,transparent,${clr}44)"></div>
+        <div style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:${clr};padding:3px 10px;border:1px solid ${clr}44;border-radius:10px;background:${clr}08;">${isErr?'⚠':'⚡'} ${msg.text}</div>
+        <div style="flex:1;height:1px;background:linear-gradient(90deg,${clr}44,transparent)"></div>
+      </div>`;
+  }
+
+  container.appendChild(el);
+  requestAnimationFrame(()=>{
+    el.querySelectorAll('.msg-row').forEach(r=>requestAnimationFrame(()=>r.classList.add('show')));
+    requestAnimationFrame(()=>{container.scrollTop=container.scrollHeight;});
+  });
+  return el;
+}
+
+// ── STEP EXECUTION ─────────────────────────────────────────────
+function goTo(idx){
+  if(idx<0||idx>=steps.length)return;
+  if(idx<cur){rebuildTo(idx);return;}
+  cur=idx;
+  const step=steps[idx];
+
+  // Skip other payMethod
+  if(step.payMethod&&step.payMethod!==payMethod){
+    if(idx<steps.length-1){cur=idx;goTo(idx+1);}
+    return;
+  }
+
+  renderChat(step);
+
+  // Search engine
+  if(step.search!==undefined&&step.search!==null){
+    activateSearch(step.search);
+  } else if(step.search===null&&step.payment){
+    resetSearch();
+  }
+
+  // Payment layers
+  const tech=step.tech;
+  if(tech){
+    const layerMap={'mcp':'mcp','ap2':'ap2','gw':'gw','mc':'mc','emit':'emit','go':'go','itp':'itp','wb':'wb'};
+    const lid=step.payment;
+    if(lid&&lid!==null){
+      updateLayer(lid==='mcp'?'mcp':lid==='ap2'?'ap2':lid==='gw'?'gw':lid==='mc'?'mc':lid==='emit'?'emit':lid==='go'?'go':lid==='itp'?'itp':lid==='wb'?'wb':null,
+        tech.badge, tech.bc);
+    }
+    addFlowMsg(tech);
+    updatePhaseBadge(step.phase, step.pc);
+    notifyTechTab();
+  }
+
+  // Mark layers done by phase
+  if(step.phase?.includes('FASE 1')&&!step.phase.includes('Etapa')){
+    if(step.phase.includes('Mandate')||step.phase.includes('AP2'))markDone('mcp');
+  }
+  if(step.phase?.includes('FASE 3A')){markDone('mcp');markDone('ap2');}
+  if(step.phase?.includes('RC:00')){markDone('gw');markDone('mc');}
+  if(step.phase?.includes('Settlement')&&step.payMethod==='card'){markDone('gw');markDone('mc');markDone('emit');}
+  if(step.phase?.includes('Etapa 5')||step.phase?.includes('PIX Confirmado')){markDone('go');markDone('itp');markDone('wb');}
+
+  // Progress
+  const real=steps.filter((s,i)=>i<=idx&&(!s.payMethod||s.payMethod===payMethod)).length;
+  const total=steps.filter(s=>!s.payMethod||s.payMethod===payMethod).length;
+  document.getElementById('progress-fill').style.width=`${(real/total)*100}%`;
+  document.getElementById('step-counter').textContent=`${real} / ${total}`;
+  document.getElementById('btn-prev').disabled=idx===0;
+  document.getElementById('btn-next').disabled=idx===steps.length-1;
+
+  // Pauses
+  const ct=step.chat?.type;
+  if(ct==='card-input'){waitCard=true;stopPlay();setTimeout(()=>{const b=document.getElementById('btn-add-card');if(b)b.classList.add('pulse');},400);setBadge('⏳ adicione o cartão');}
+  if(ct==='confirm-product'){waitConfirm=true;stopPlay();setTimeout(()=>{const b=document.getElementById('btn-confirm-product');if(b)b.classList.add('pulse');},400);setBadge('⏳ confirme o produto');}
+  if(ct==='pay-method-selector'){waitPayMethod=true;stopPlay();setBadge('⏳ escolha o método');}
+  if(ct==='pix-qr'){waitPix=true;stopPlay();setBadge('⏳ aguardando pagamento PIX');setTimeout(()=>{waitPix=false;startPlay();},3500);}
+  if(ct==='nova-compra'){waitNovaCompra=true;stopPlay();setBadge('⏳ aguardando decisão do usuário');}
+}
+
+function setBadge(txt){setTimeout(()=>{const b=document.getElementById('phase-badge');if(b)b.innerHTML=`<span class="waiting-badge">${txt}</span>`;},300);}
+
+function rebuildTo(t){
+  resetUI();
+  for(let i=0;i<=t;i++){cur=i-1;goTo(i);}
+}
+
+// ── INTERACTIONS ───────────────────────────────────────────────
+function confirmNovaCompra(sim){
+  // Desabilita os dois botões
+  document.querySelectorAll('[onclick^="confirmNovaCompra"]').forEach(b=>{
+    b.disabled=true; b.style.opacity='0.5';
+  });
+  waitNovaCompra=false;
+  if(sim){
+    // Adiciona resposta do usuário no chat e continua para o unhappy path (demonstração)
+    const container=document.getElementById('chat-messages');
+    const el=document.createElement('div');
+    el.innerHTML=`<div class="msg-row user-row"><div><div class="bubble bbl-user">Sim, quero comprar mais!</div></div></div>`;
+    container.appendChild(el);
+    requestAnimationFrame(()=>{el.querySelectorAll('.msg-row').forEach(r=>requestAnimationFrame(()=>r.classList.add('show')));container.scrollTop=container.scrollHeight;});
+    setTimeout(()=>startPlay(), 800);
+  } else {
+    // Resposta de encerramento
+    const container=document.getElementById('chat-messages');
+    const t=new Date(); const nt=`${t.getHours()}:${String(t.getMinutes()).padStart(2,'0')}`;
+    const el=document.createElement('div');
+    el.innerHTML=`<div class="msg-row user-row"><div><div class="bubble bbl-user">Não, obrigado!</div></div></div>`;
+    container.appendChild(el);
+    requestAnimationFrame(()=>{el.querySelectorAll('.msg-row').forEach(r=>requestAnimationFrame(()=>r.classList.add('show')));container.scrollTop=container.scrollHeight;});
+    setTimeout(()=>{
+      const ag=A();
+      const avS=`background:linear-gradient(135deg,${ag.color}40,${ag.color}20);border:1px solid ${ag.color}44;`;
+      const el2=document.createElement('div');
+      el2.innerHTML=`<div class="msg-row"><div class="msg-av" style="${avS}font-size:13px;">${ag.emoji}</div><div><div class="bubble bbl-agent">Ótimo! Fico à disposição sempre que precisar. Até a próxima! 👋</div></div></div>`;
+      container.appendChild(el2);
+      requestAnimationFrame(()=>{el2.querySelectorAll('.msg-row').forEach(r=>requestAnimationFrame(()=>r.classList.add('show')));container.scrollTop=container.scrollHeight;});
+      stopPlay();
+    }, 600);
+  }
+}
+
+function submitCard(){
+  const b=document.getElementById('btn-add-card');
+  if(b){b.disabled=true;b.classList.remove('pulse');b.textContent='Cartão adicionado ✓';b.style.background='#30D158';}
+  waitCard=false;setTimeout(()=>startPlay(),900);
+}
+function confirmProduct(){
+  const b=document.getElementById('btn-confirm-product');
+  if(b){b.disabled=true;b.classList.remove('pulse');b.textContent='Confirmado ✓';b.style.background='#30D158';}
+  waitConfirm=false;setTimeout(()=>startPlay(),600);
+}
+function selectPayMethod(method){
+  payMethod=method;
+  document.getElementById('pmc-card')?.classList.remove('sel-card','sel-pix');
+  document.getElementById('pmc-pix')?.classList.remove('sel-card','sel-pix');
+  const btn=document.getElementById('pmc-'+method);
+  if(btn)btn.classList.add('sel-'+method);
+  setTimeout(()=>{
+    ['pmc-card','pmc-pix'].forEach(id=>{const b=document.getElementById(id);if(b)b.disabled=true;});
+    if(btn)btn.innerHTML+=`<div style="margin-top:5px;font-size:11px;font-weight:700;color:${method==='pix'?'#06B6D4':'#0A84FF'};">✓ Selecionado</div>`;
+  },100);
+  waitPayMethod=false;
+  setTimeout(()=>startPlay(),1000);
+}
+
+// ── PLAYBACK ───────────────────────────────────────────────────
+function nextStep(){if(cur<steps.length-1)goTo(cur+1);else{stopPlay();showCompletion();}}
+function prevStep(){if(cur>0)goTo(cur-1);}
+function togglePlay(){playing?stopPlay():startPlay();}
+function startPlay(){
+  if(cur>=steps.length-1){
+    // restart reseta tudo inclusive playing — só então setamos playing=true
+    stopPlay();waitCard=waitConfirm=waitPayMethod=waitPix=waitNovaCompra=false;
+    payMethod=null;cur=-1;
+    document.getElementById('completion-overlay').classList.remove('show');
+    steps=buildSteps();resetUI();
+    document.getElementById('step-counter').textContent=`0 / ${steps.length}`;
+  }
+  playing=true;
+  document.getElementById('btn-play').textContent='\u23F8';
+  advance();
+}
+function advance(){
+  if(!playing||waitCard||waitConfirm||waitPayMethod||waitPix||waitNovaCompra)return;
+  nextStep();
+  if(cur<steps.length-1)timer=setTimeout(advance,speed);
+  else stopPlay();
+}
+function stopPlay(){playing=false;document.getElementById('btn-play').textContent='\u25B6';clearTimeout(timer);}
+function setSpeed(v){speed=parseInt(v);}
+function seekClick(e){
+  const r=e.currentTarget.getBoundingClientRect();
+  const ratio=(e.clientX-r.left)/r.width;
+  rebuildTo(Math.max(0,Math.min(steps.length-1,Math.floor(ratio*steps.length))));
+}
+
+function showCompletion(){
+  const isCard=payMethod==='card';
+  document.getElementById('co-icon').textContent=isCard?'✅':'⚡';
+  document.getElementById('co-title').textContent=isCard?'Assinatura via Cartão!':'Assinatura via PIX!';
+  document.getElementById('co-sub').innerHTML=`Go Core validou · ${isCard?'Agentic Token autorizado':'ITP/Banco gerou PIX Dinâmico · Webhook confirmou'} · <strong>${A().name}</strong> fechou o contexto.`;
+  document.getElementById('co-method').textContent=isCard?'Cartão':'PIX';
+  document.getElementById('co-settle').textContent=isCard?'T+1':'T+0 ~2s';
+  document.getElementById('completion-overlay').classList.add('show');
+}
+
+function resetUI(){
+  document.getElementById('chat-messages').innerHTML='<div class="date-div">Hoje, 14:32</div>';
+  document.getElementById('message-flow').innerHTML='<div style="color:#1A2235;font-size:11px;font-family:IBM Plex Mono,monospace;text-align:center;margin-top:16px;letter-spacing:.1em;">AGUARDANDO INÍCIO</div>';
+  document.querySelectorAll('.layer').forEach(l=>{
+    l.classList.remove('active','done','error-state');
+    const s=l.querySelector('.layer-status');
+    if(s){s.style.background='#111827';s.style.color='#334155';s.textContent='idle';}
+  });
+  resetSearch();
+  document.getElementById('branch-card')?.classList.remove('dim','active-card');
+  document.getElementById('branch-pix')?.classList.remove('dim','active-pix');
+  document.getElementById('progress-fill').style.width='0%';
+  const b=document.getElementById('phase-badge');
+  if(b){b.textContent='Aguardando...';b.style.cssText='background:#1A2235;color:#475569;';}
+}
+
+function restart(){
+  stopPlay();
+  waitCard=waitConfirm=waitPayMethod=waitPix=waitNovaCompra=false;
+  payMethod=null;cur=-1;
+  document.getElementById('completion-overlay').classList.remove('show');
+  steps=buildSteps();resetUI();
+  document.getElementById('step-counter').textContent=`0 / ${steps.length}`;
+}
+
+function switchAgent(btn){
+  document.querySelectorAll('.agent-opt').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');agent=btn.dataset.agent;
+  const ag=A();
+  document.getElementById('chat-agent-name').textContent=ag.name;
+  document.getElementById('chat-avatar').style.background=`linear-gradient(135deg,${ag.color},#0A84FF)`;
+  restart();
+}
+
+// ── TAB SWITCHING (mobile/tablet) ─────────────────────────────
+let activeTab = 'chat';
+function switchTab(tab) {
+  activeTab = tab;
+  const main = document.querySelector('.main');
+  document.getElementById('tab-btn-chat').classList.toggle('active', tab==='chat');
+  document.getElementById('tab-btn-tech').classList.toggle('active', tab==='tech');
+  if (tab === 'tech') {
+    main.classList.add('tab-tech-active');
+    document.getElementById('tab-badge').classList.remove('show');
+    // rola até a mensagem mais recente do fluxo técnico
+    requestAnimationFrame(()=>{
+      const panel=document.querySelector('.tech-panel');
+      const flow=document.getElementById('message-flow');
+      if(flow&&flow.scrollHeight>flow.clientHeight)flow.scrollTop=flow.scrollHeight;
+      if(panel)panel.scrollTop=panel.scrollHeight;
+    });
+  } else {
+    main.classList.remove('tab-tech-active');
+  }
+}
+
+function notifyTechTab() {
+  if (activeTab === 'chat' && window.innerWidth <= 860) {
+    document.getElementById('tab-badge').classList.add('show');
+  }
+}
+
+document.addEventListener('keydown',e=>{
+  if(['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName))return;
+  if(e.key==='ArrowRight')nextStep();
+  if(e.key==='ArrowLeft')prevStep();
+  if(e.key===' '){e.preventDefault();togglePlay();}
+  if(e.key==='r'||e.key==='R')restart();
+});
+
+window.addEventListener('DOMContentLoaded',()=>{
+  steps=buildSteps();
+  document.getElementById('step-counter').textContent=`0 / ${steps.length}`;
+});
+</script>
+</body>
+</html>
