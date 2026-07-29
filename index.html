@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="color-scheme" content="dark">
 <title>Agentic Payments BR — Jornada Interativa v5</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -28,7 +28,9 @@ html{height:100%;}
 body{
   font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
   background:#1A1A2E;
-  height:100vh;height:100dvh;
+  /* --app-h é medido em JS: alguns webviews do Android reportam dvh
+     maior que a area realmente visivel e cortam o rodape */
+  height:100vh;height:100dvh;height:var(--app-h,100dvh);
   overflow:hidden;display:flex;flex-direction:column;
   -webkit-text-size-adjust:100%;
 }
@@ -331,15 +333,22 @@ body{
     padding:6px max(10px, env(safe-area-inset-right)) 6px max(10px, env(safe-area-inset-left));
   }
 
-  .main{grid-template-columns:1fr;grid-template-rows:1fr;position:relative;}
+  .main{grid-template-columns:1fr;position:relative;}
+  .chat-panel,.tech-panel{display:flex;}
+  .chat-panel{border-right:none;border-bottom:2px solid #1E2A45;}
+  .tech-panel{overflow-y:auto;}
 
-  /* Padrão: chat visível; aba técnica escondida */
-  .chat-panel{display:flex;border-right:none;}
-  .tech-panel{display:none;}
-  .main.tab-tech-active .chat-panel{display:none;}
-  .main.tab-tech-active .tech-panel{display:flex;overflow-y:auto;}
+  /* PADRÃO — os 3 painéis visíveis ao mesmo tempo:
+     chat em cima, camadas técnicas embaixo, controles no rodapé */
+  .main.view-split{grid-template-rows:minmax(0,1fr) minmax(0,1fr);}
 
-  /* No mobile o painel técnico vira scroll corrido */
+  /* Foco em um painel só (opcional, pelo seletor no topo) */
+  .main.view-chat{grid-template-rows:minmax(0,1fr);}
+  .main.view-chat .tech-panel{display:none;}
+  .main.view-tech{grid-template-rows:minmax(0,1fr);}
+  .main.view-tech .chat-panel{display:none;}
+
+  /* Empilhado, o painel técnico rola por inteiro */
   .message-flow{flex:0 0 auto;overflow-y:visible;max-height:none;}
 
   .completion-overlay{z-index:200;top:0!important;bottom:0!important;}
@@ -421,6 +430,10 @@ body{
   /* O painel técnico inteiro passa a rolar para o log não ser esmagado */
   .tech-panel{overflow-y:auto;}
   .message-flow{flex:0 0 auto;overflow-y:visible;max-height:none;}
+}
+@media (max-height:620px){
+  /* altura insuficiente para dois painéis empilhados */
+  #tab-btn-split{display:none;}
 }
 @media (max-height:560px){
   .topbar{padding:5px 12px;}
@@ -508,16 +521,12 @@ body{
 </div>
 
 <div class="tab-bar" id="tab-bar">
-  <button class="tab-btn active" id="tab-btn-chat" onclick="switchTab('chat')">
-    💬 Chat
-  </button>
-  <button class="tab-btn" id="tab-btn-tech" onclick="switchTab('tech')">
-    ⚡ Técnico
-    <span class="tab-btn-badge" id="tab-badge">▶</span>
-  </button>
+  <button class="tab-btn active" id="tab-btn-split" onclick="switchTab('split')">⬍ Ambos</button>
+  <button class="tab-btn" id="tab-btn-chat" onclick="switchTab('chat')">💬 Chat</button>
+  <button class="tab-btn" id="tab-btn-tech" onclick="switchTab('tech')">⚡ Técnico<span class="tab-btn-badge" id="tab-badge">▶</span></button>
 </div><!-- /tab-bar -->
 
-<div class="main">
+<div class="main view-split">
   <!-- CHAT -->
   <div class="chat-panel">
     <div class="chat-header">
@@ -1121,7 +1130,12 @@ function addFlowMsg(tech){
     <div style="font-size:11px;color:#64748B;margin-top:3px;line-height:1.4;">${label}</div>`;
 
   flow.appendChild(msg);
-  requestAnimationFrame(()=>{msg.classList.add('show');flow.scrollTop=flow.scrollHeight;});
+  requestAnimationFrame(()=>{
+    msg.classList.add('show');
+    flow.scrollTop=flow.scrollHeight;
+    const panel=document.querySelector('.tech-panel');
+    if(panel&&panel.scrollHeight>panel.clientHeight)panel.scrollTop=panel.scrollHeight;
+  });
 }
 
 function updatePhaseBadge(phase,color){
@@ -1569,33 +1583,56 @@ function switchAgent(btn){
   restart();
 }
 
-// ── TAB SWITCHING (mobile/tablet) ─────────────────────────────
-let activeTab = 'chat';
+// ── ALTERNÂNCIA DE PAINÉIS (mobile/tablet) ────────────────────
+// 'split' = os 3 painéis visíveis (padrão) · 'chat'/'tech' = foco em um
+let activeTab = 'split';
 function switchTab(tab) {
   activeTab = tab;
   const main = document.querySelector('.main');
-  document.getElementById('tab-btn-chat').classList.toggle('active', tab==='chat');
-  document.getElementById('tab-btn-tech').classList.toggle('active', tab==='tech');
-  if (tab === 'tech') {
-    main.classList.add('tab-tech-active');
-    document.getElementById('tab-badge').classList.remove('show');
-    // rola até a mensagem mais recente do fluxo técnico
-    requestAnimationFrame(()=>{
-      const panel=document.querySelector('.tech-panel');
-      const flow=document.getElementById('message-flow');
-      if(flow&&flow.scrollHeight>flow.clientHeight)flow.scrollTop=flow.scrollHeight;
-      if(panel)panel.scrollTop=panel.scrollHeight;
-    });
-  } else {
-    main.classList.remove('tab-tech-active');
-  }
+  main.classList.remove('view-split','view-chat','view-tech');
+  main.classList.add('view-' + tab);
+  ['split','chat','tech'].forEach(t=>{
+    const b = document.getElementById('tab-btn-' + t);
+    if (b) b.classList.toggle('active', t === tab);
+  });
+  if (tab !== 'chat') document.getElementById('tab-badge').classList.remove('show');
+  if (tab !== 'chat') scrollTechToLatest();
+  scrollChatToLatest();
+}
+
+function scrollTechToLatest(){
+  requestAnimationFrame(()=>{
+    const panel = document.querySelector('.tech-panel');
+    const flow = document.getElementById('message-flow');
+    if (flow && flow.scrollHeight > flow.clientHeight) flow.scrollTop = flow.scrollHeight;
+    if (panel && panel.scrollHeight > panel.clientHeight) panel.scrollTop = panel.scrollHeight;
+  });
+}
+function scrollChatToLatest(){
+  requestAnimationFrame(()=>{
+    const c = document.getElementById('chat-messages');
+    if (c) c.scrollTop = c.scrollHeight;
+  });
 }
 
 function notifyTechTab() {
+  // só avisa quando o painel técnico está realmente escondido
   if (activeTab === 'chat' && window.innerWidth <= 860) {
     document.getElementById('tab-badge').classList.add('show');
   }
 }
+
+// ── ALTURA REAL DA JANELA ─────────────────────────────────────
+// Alguns webviews do Android reportam 100dvh maior que a área visível e
+// empurram o rodapé de controles para fora da tela. Medimos e fixamos.
+function syncViewportHeight(){
+  const h = window.innerHeight;
+  document.documentElement.style.setProperty('--app-h', h + 'px');
+  // sem altura para dois painéis empilhados, foca no chat
+  if (h <= 620 && activeTab === 'split') switchTab('chat');
+}
+window.addEventListener('resize', syncViewportHeight);
+window.addEventListener('orientationchange', ()=>setTimeout(syncViewportHeight, 250));
 
 document.addEventListener('keydown',e=>{
   if(['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName))return;
@@ -1606,6 +1643,7 @@ document.addEventListener('keydown',e=>{
 });
 
 window.addEventListener('DOMContentLoaded',()=>{
+  syncViewportHeight();
   steps=buildSteps();
   document.getElementById('step-counter').textContent=`0 / ${steps.length}`;
 });

@@ -24,23 +24,28 @@ Atalhos de teclado: `ESPAÇO` play/pause · `←` `→` navegar · `R` reiniciar
 A jornada e a lógica são idênticas em todos os tamanhos de tela; muda apenas o
 arranjo dos painéis.
 
-| Largura | Arranjo |
+| Tela | Arranjo |
 | --- | --- |
 | ≥ 861px (Windows, tablet em paisagem) | Chat e painel técnico lado a lado, controles no rodapé |
-| ≤ 860px (tablet retrato, celular) | Um painel por vez, alternado pelas abas **Chat / Técnico** |
+| ≤ 860px (tablet retrato, celular) | **Os 3 painéis visíveis**: chat em cima, camadas técnicas embaixo, controles no rodapé |
 | ≤ 620px | Controles em duas linhas (progresso acima, botões abaixo) |
 | ≤ 430px (Razr 50 dobrado / tela externa) | Controles em linha única, cabeçalho técnico reduzido à fase atual |
-| altura ≤ 620px (paisagem no celular) | Painel técnico rola por inteiro para o log não ser esmagado |
-| altura ≤ 430px (tela externa do dobrável) | Campo de digitação decorativo é ocultado para devolver área de leitura |
+| altura ≤ 620px (paisagem no celular, tela externa) | Não há altura para empilhar: alterna entre Chat e Técnico pelo seletor |
+| altura ≤ 430px | Campo de digitação decorativo é ocultado para devolver área de leitura |
+
+No celular e no tablet o seletor no topo tem três estados — **Ambos** (padrão,
+os 3 painéis juntos), **Chat** e **Técnico**, estes dois para dar tela cheia a
+um painel quando for preciso ler algo em detalhe.
 
 Pontos de atenção tratados:
 
 - A **barra de controles é um rodapé global**, fora do painel técnico — antes
   ela desaparecia junto com o painel quando a aba Chat estava ativa no celular.
+- A altura da janela é medida em JS (`--app-h`) e não só via `100dvh`: alguns
+  webviews do Android reportam `dvh` maior que a área realmente visível e
+  empurravam o rodapé de controles para fora da tela.
 - Balões e cards do chat têm largura fluida (`min(285px, 100vw - …)`), sem
   rolagem horizontal em nenhuma largura testada (verificado de 320px a 1440px).
-- `100dvh` + `env(safe-area-inset-*)` para a barra do navegador Android e para
-  o gesto de navegação do sistema.
 - Alvos de toque de 38–46px no celular; `font-size: 16px` no campo de chat para
   evitar o zoom automático do iOS.
 - `prefers-reduced-motion` respeitado e foco visível nos controles.
