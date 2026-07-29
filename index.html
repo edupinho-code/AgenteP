@@ -543,6 +543,14 @@ body{
 </head>
 <body>
 
+<div id="fatal-banner" style="display:none;position:fixed;top:0;left:0;right:0;z-index:9999;background:#7F1D1D;color:#FEE2E2;font:600 12px/1.5 system-ui,sans-serif;padding:10px 14px;text-align:center;"></div>
+<noscript>
+  <div style="position:fixed;top:0;left:0;right:0;z-index:9999;background:#7F1D1D;color:#FEE2E2;font:600 13px/1.5 system-ui,sans-serif;padding:12px 16px;text-align:center;">
+    ⚠️ O JavaScript está desativado neste visualizador — a jornada não vai rodar.<br>
+    Abra o arquivo no Chrome (ou outro navegador) em vez do gerenciador de arquivos.
+  </div>
+</noscript>
+
 <div class="topbar">
   <div style="display:flex;align-items:center;">
     <span class="logo-pill">⚡ MCP BR</span>
@@ -1085,14 +1093,14 @@ function updateLayer(id, status, color){
   const bCard=document.getElementById('branch-card');
   const bPix=document.getElementById('branch-pix');
   if(cardIds.includes(id)){
-    bCard?.classList.remove('dim');bCard?.classList.add('active-card');
-    bPix?.classList.add('dim');bPix?.classList.remove('active-pix');
+    if(bCard){bCard.classList.remove('dim');bCard.classList.add('active-card');}
+    if(bPix){bPix.classList.add('dim');bPix.classList.remove('active-pix');}
   } else if(pixIds.includes(id)){
-    bPix?.classList.remove('dim');bPix?.classList.add('active-pix');
-    bCard?.classList.add('dim');bCard?.classList.remove('active-card');
+    if(bPix){bPix.classList.remove('dim');bPix.classList.add('active-pix');}
+    if(bCard){bCard.classList.add('dim');bCard.classList.remove('active-card');}
   } else {
-    bCard?.classList.remove('dim','active-card');
-    bPix?.classList.remove('dim','active-pix');
+    if(bCard)bCard.classList.remove('dim','active-card');
+    if(bPix)bPix.classList.remove('dim','active-pix');
   }
 }
 
@@ -1451,13 +1459,14 @@ function goTo(idx){
   }
 
   // Mark layers done by phase
-  if(step.phase?.includes('FASE 1')&&!step.phase.includes('Etapa')){
+  const ph=step.phase||'';
+  if(ph.includes('FASE 1')&&!ph.includes('Etapa')){
     if(step.phase.includes('Mandate')||step.phase.includes('AP2'))markDone('mcp');
   }
-  if(step.phase?.includes('FASE 3A')){markDone('mcp');markDone('ap2');}
-  if(step.phase?.includes('RC:00')){markDone('gw');markDone('mc');}
-  if(step.phase?.includes('Settlement')&&step.payMethod==='card'){markDone('gw');markDone('mc');markDone('emit');}
-  if(step.phase?.includes('Etapa 5')||step.phase?.includes('PIX Confirmado')){markDone('go');markDone('itp');markDone('wb');}
+  if(ph.includes('FASE 3A')){markDone('mcp');markDone('ap2');}
+  if(ph.includes('RC:00')){markDone('gw');markDone('mc');}
+  if(ph.includes('Settlement')&&step.payMethod==='card'){markDone('gw');markDone('mc');markDone('emit');}
+  if(ph.includes('Etapa 5')||ph.includes('PIX Confirmado')){markDone('go');markDone('itp');markDone('wb');}
 
   // Progress
   const real=steps.filter((s,i)=>i<=idx&&(!s.payMethod||s.payMethod===payMethod)).length;
@@ -1468,7 +1477,7 @@ function goTo(idx){
   document.getElementById('btn-next').disabled=idx===steps.length-1;
 
   // Pauses
-  const ct=step.chat?.type;
+  const ct=step.chat?step.chat.type:null;
   if(ct==='card-input'){waitCard=true;stopPlay();setTimeout(()=>{const b=document.getElementById('btn-add-card');if(b)b.classList.add('pulse');},400);setBadge('⏳ adicione o cartão');}
   if(ct==='confirm-product'){waitConfirm=true;stopPlay();setTimeout(()=>{const b=document.getElementById('btn-confirm-product');if(b)b.classList.add('pulse');},400);setBadge('⏳ confirme o produto');}
   if(ct==='pay-method-selector'){waitPayMethod=true;stopPlay();setBadge('⏳ escolha o método');}
@@ -1530,8 +1539,10 @@ function confirmProduct(){
 }
 function selectPayMethod(method){
   payMethod=method;
-  document.getElementById('pmc-card')?.classList.remove('sel-card','sel-pix');
-  document.getElementById('pmc-pix')?.classList.remove('sel-card','sel-pix');
+  ['pmc-card','pmc-pix'].forEach(function(id){
+    const e=document.getElementById(id);
+    if(e)e.classList.remove('sel-card','sel-pix');
+  });
   const btn=document.getElementById('pmc-'+method);
   if(btn)btn.classList.add('sel-'+method);
   setTimeout(()=>{
@@ -1593,8 +1604,10 @@ function resetUI(){
     if(s){s.style.background='#111827';s.style.color='#334155';s.textContent='idle';}
   });
   resetSearch();
-  document.getElementById('branch-card')?.classList.remove('dim','active-card');
-  document.getElementById('branch-pix')?.classList.remove('dim','active-pix');
+  ['branch-card','branch-pix'].forEach(function(id){
+    const e=document.getElementById(id);
+    if(e)e.classList.remove('dim','active-card','active-pix');
+  });
   document.getElementById('progress-fill').style.width='0%';
   const b=document.getElementById('phase-badge');
   if(b){b.textContent='Aguardando...';b.style.cssText='background:#1A2235;color:#475569;';}
@@ -1683,11 +1696,33 @@ document.addEventListener('keydown',e=>{
   if(e.key==='r'||e.key==='R')restart();
 });
 
-window.addEventListener('DOMContentLoaded',()=>{
-  steps=buildSteps();
-  document.getElementById('step-counter').textContent=`0 / ${steps.length}`;
-  syncViewportHeight();
+// ── INICIALIZAÇÃO ─────────────────────────────────────────────
+// Qualquer falha aqui deixa a demo inerte (play sem efeito), então o erro
+// precisa aparecer na tela — é a única forma de diagnosticar em um celular.
+function showFatal(msg){
+  const el=document.getElementById('fatal-banner');
+  if(el){el.style.display='block';el.textContent='⚠️ '+msg;}
+}
+window.addEventListener('error',function(e){
+  showFatal('Erro de JavaScript: '+(e.message||e)+(e.lineno?' (linha '+e.lineno+')':''));
 });
+
+function init(){
+  try{
+    steps=buildSteps();
+    document.getElementById('step-counter').textContent='0 / '+steps.length;
+    syncViewportHeight();
+  }catch(err){
+    showFatal('Falha ao montar a jornada: '+(err&&err.message?err.message:err));
+  }
+}
+
+// o script está no fim do body: se o DOM já está pronto, inicia agora
+if(document.readyState==='loading'){
+  document.addEventListener('DOMContentLoaded',init);
+}else{
+  init();
+}
 </script>
 </body>
 </html>

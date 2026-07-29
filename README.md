@@ -11,8 +11,16 @@ brasileiro (cartão de crédito tokenizado e PIX via ITP/Banco), com três pain�
 
 ## Como executar
 
-Abrir `index.html` no navegador. Não há build, servidor, dependência ou
-instalação — é um único arquivo HTML.
+Abrir `index.html` **em um navegador** (Chrome, Edge, Firefox, Safari). Não há
+build, servidor, dependência ou instalação — é um único arquivo HTML.
+
+> **No Android, não abra pelo gerenciador de arquivos.** O visualizador de HTML
+> embutido em vários gerenciadores renderiza CSS e HTML mas não executa
+> JavaScript. O layout aparece certo e nada funciona: o contador fica em `0 / 0`
+> e o play não faz efeito. Use "Abrir com → Chrome", ou digite o caminho do
+> arquivo na barra de endereços do navegador.
+>
+> A demo detecta essa situação e mostra um aviso vermelho no topo.
 
 > As fontes (Inter e IBM Plex Mono) vêm do Google Fonts. Sem internet a demo
 > continua funcionando normalmente, apenas com as fontes de sistema.
@@ -66,3 +74,20 @@ A verificação automatizada varre 140 combinações de viewport (14 larguras ×
 10 alturas) checando três invariantes: nenhuma sobreposição entre os três
 painéis, nenhuma rolagem horizontal e a barra de controles sempre dentro da
 janela.
+
+## Diagnóstico de falhas
+
+A demo é inerte se o JavaScript não rodar — o sintoma é o contador travado em
+`0 / 0` e o play sem efeito, com o layout aparentemente perfeito. Para que isso
+não vire adivinhação em um celular:
+
+- `<noscript>` mostra um aviso quando o JavaScript está desativado.
+- `window.onerror` mostra a mensagem e a linha do erro em uma faixa no topo.
+- A jornada é montada em `try/catch`, antes de qualquer código de layout, e
+  `startPlay()` reconstrói a lista de passos se ela estiver vazia.
+- Nenhum *optional chaining* (`?.`) no código: exige WebView 80+, e WebViews
+  antigos falham no parse do script inteiro, não só na linha problemática.
+
+**O contador é o primeiro lugar para olhar.** `0 / 0` significa que o script não
+rodou; qualquer outro valor significa que a jornada existe e o problema é de
+apresentação.
